@@ -68,7 +68,15 @@ export default async function PageDepartement({ params }: Props) {
       <section className="section">
         <div className="conteneur">
           {dep.actif ? (
-            <FiltreCommunes communes={dep.communes.map((c) => ({ nom: c.nom, slug: c.slug, population: c.population, cle: c.nomRecherche }))} />
+            <>
+              <FiltreCommunes communes={dep.communes.map((c) => ({ nom: c.nom, slug: c.slug, population: c.population, cle: c.nomRecherche }))} />
+              <p className="petit discret donnees-departement">
+                <a href={`/departements/${dep.code}/donnees.csv`}>
+                  Télécharger les indicateurs des {formatEntier(dep.communes.length)} communes (CSV)
+                </a>{" "}
+                · budget principal, dernier exercice publié, Licence Ouverte 2.0
+              </p>
+            </>
           ) : (
             <div className="vide">
               <strong>En attendant</strong>

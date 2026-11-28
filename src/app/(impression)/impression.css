@@ -1,0 +1,119 @@
+/*
+ * Documents de presse imprimables (communiqué, dossier) : A4, rendus en PDF par
+ * scripts/presse/generer-pdf.mjs. Tout est sous .pr-presse pour ne rien toucher ailleurs.
+ */
+@page {
+  size: A4;
+  margin: 16mm 18mm 18mm;
+}
+
+.pr-presse {
+  --pr-bleu: #1b3d8f;
+  --pr-bleu-pale: #eef2fb;
+  --pr-rouge: #c62f3a;
+  --pr-encre: #161a22;
+  --pr-encre-2: #3b4250;
+  --pr-gris: #5d6573;
+  --pr-trait: #d9dee8;
+  color: var(--pr-encre);
+  background: #fff;
+  font-family: var(--police), system-ui, sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  /* Le moteur PDF de Chromium décale les lettres qui suivent un « f » avec les ligatures de Public Sans. */
+  font-kerning: normal;
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "clig" 0, "calt" 0;
+  text-rendering: geometricPrecision;
+  max-width: 174mm;
+  margin: 0 auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pr-presse * { box-sizing: border-box; }
+.pr-presse h1, .pr-presse h2, .pr-presse h3 { color: var(--pr-encre); line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
+.pr-presse p { margin: 0 0 2.2mm; }
+.pr-presse a { color: var(--pr-bleu); text-decoration: none; }
+.pr-presse ul { margin: 0 0 3mm; padding-left: 5mm; }
+.pr-presse li { margin: 0 0 0.8mm; }
+.pr-presse li::marker { color: var(--pr-bleu); }
+.pr-presse strong { font-weight: 700; }
+
+/* En-tête : marque, type de document, date */
+.pr-entete { display: flex; align-items: center; justify-content: space-between; gap: 6mm; padding-bottom: 3.5mm; border-bottom: 0.6mm solid var(--pr-bleu); margin-bottom: 5mm; }
+.pr-marque { display: flex; align-items: center; gap: 3mm; font-weight: 800; font-size: 11pt; letter-spacing: 0.02em; text-transform: uppercase; color: var(--pr-bleu); line-height: 1.1; }
+.pr-marque svg { width: 11mm; height: 11mm; flex: none; }
+.pr-type { text-align: right; font-size: 9pt; color: var(--pr-gris); }
+.pr-type strong { display: block; color: var(--pr-rouge); font-size: 10pt; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Communiqué */
+.pr-titre { font-size: 20pt; font-weight: 800; margin-bottom: 3mm; }
+.pr-chapo { font-size: 11pt; font-weight: 600; color: var(--pr-encre-2); margin-bottom: 4mm; }
+.pr-citation { margin: 3mm 0 4mm; padding: 0.5mm 0 0.5mm 5mm; border-left: 0.8mm solid var(--pr-rouge); font-size: 10.5pt; font-style: italic; color: var(--pr-encre-2); }
+.pr-citation footer { margin-top: 1.5mm; font-style: normal; font-size: 9pt; color: var(--pr-gris); }
+
+/* Chiffres clés */
+.pr-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm 6mm; margin: 3mm 0 4mm; padding: 3.5mm 5mm; background: var(--pr-bleu-pale); }
+.pr-chiffres div { display: flex; flex-direction: column-reverse; }
+.pr-chiffres dt { font-size: 8.5pt; color: var(--pr-encre-2); }
+.pr-chiffres dd { margin: 0; font-size: 15pt; font-weight: 800; color: var(--pr-bleu); line-height: 1.1; }
+.pr-chiffres-date { font-size: 8pt; color: var(--pr-gris); margin-top: -3mm; }
+
+/* Encadrés : à propos, contact */
+.pr-pied { display: grid; grid-template-columns: 1.2fr 1fr; gap: 5mm; margin-top: 4mm; font-size: 8.5pt; break-inside: avoid; }
+.pr-encadre { border: 0.3mm solid var(--pr-trait); padding: 3mm 4mm; break-inside: avoid; }
+.pr-encadre h2, .pr-encadre h3 { font-size: 9.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--pr-bleu); margin-bottom: 1.5mm; }
+.pr-encadre p:last-child { margin-bottom: 0; }
+.pr-contact { border-color: var(--pr-bleu); border-left-width: 1mm; }
+
+/* Dossier : couverture */
+.pr-couverture { position: relative; height: 255mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 0 0 16mm; break-after: page; }
+.pr-couverture::before, .pr-couverture::after { content: ""; position: absolute; top: 0; bottom: 0; background: var(--pr-rouge); }
+.pr-couverture::before { left: 6mm; width: 0.8mm; }
+.pr-couverture::after { left: 8mm; width: 0.3mm; }
+.pr-couverture .pr-marque { font-size: 13pt; }
+.pr-couverture .pr-marque svg { width: 16mm; height: 16mm; }
+.pr-couverture-type { color: var(--pr-rouge); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: 11pt; margin-bottom: 4mm; }
+.pr-couverture h1 { font-size: 38pt; font-weight: 800; color: var(--pr-encre); margin-bottom: 5mm; }
+.pr-couverture-accroche { font-size: 15pt; color: var(--pr-encre-2); max-width: 130mm; }
+.pr-couverture .pr-chiffres { margin-top: 10mm; }
+.pr-couverture-pied { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; font-size: 9.5pt; color: var(--pr-encre-2); }
+
+/* Dossier : sections */
+.pr-section { break-before: page; }
+.pr-section h2 { font-size: 18pt; font-weight: 800; margin-bottom: 1mm; }
+.pr-section h3 { font-size: 11.5pt; font-weight: 700; margin: 5mm 0 1.5mm; }
+.pr-surtitre { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--pr-rouge); margin-bottom: 1mm; }
+.pr-section-intro { font-size: 11pt; color: var(--pr-encre-2); margin: 2mm 0 5mm; }
+.pr-figure { margin: 4mm 0 5mm; break-inside: avoid; }
+.pr-figure img { display: block; width: auto; max-width: 100%; height: 78mm; margin: 0 auto; border: 0.3mm solid var(--pr-trait); }
+.pr-figure figcaption { text-align: center; }
+.pr-figure figcaption { font-size: 8.5pt; color: var(--pr-gris); margin-top: 1.5mm; }
+.pr-etapes { list-style: none; padding: 0; margin: 4mm 0; display: grid; gap: 3mm; counter-reset: etape; }
+.pr-etapes li { counter-increment: etape; display: grid; grid-template-columns: 9mm 1fr; gap: 3mm; padding: 3mm 4mm; background: var(--pr-bleu-pale); margin: 0; break-inside: avoid; }
+.pr-etapes li::before { content: counter(etape); font-size: 18pt; font-weight: 800; color: var(--pr-bleu); line-height: 1; }
+.pr-etapes h3 { margin: 0 0 1mm; font-size: 10.5pt; }
+.pr-etapes p { margin: 0; }
+.pr-dates { list-style: none; padding: 0; margin: 3mm 0; position: relative; }
+.pr-dates::before { content: ""; position: absolute; left: 1.5mm; top: 1.5mm; bottom: 3mm; width: 0.6mm; background: var(--pr-bleu); }
+.pr-dates li { position: relative; padding: 0 0 2.5mm 7mm; margin: 0; break-inside: avoid; }
+.pr-dates li::before { content: ""; position: absolute; left: 0; top: 1.1mm; width: 3.6mm; height: 3.6mm; box-sizing: border-box; border-radius: 50%; background: #fff; border: 0.6mm solid var(--pr-bleu); }
+.pr-dates strong { display: block; color: var(--pr-bleu); font-size: 9.5pt; }
+.pr-questions dt { font-weight: 700; margin-top: 3.5mm; break-after: avoid; }
+.pr-questions dd { margin: 1mm 0 0; color: var(--pr-encre-2); break-inside: avoid; }
+.pr-texte-repris { padding: 3mm 4mm; background: var(--pr-bleu-pale); font-size: 9.5pt; margin-bottom: 3mm; break-inside: avoid; }
+.pr-texte-repris span { display: block; font-size: 8pt; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--pr-bleu); margin-bottom: 1mm; }
+.pr-liens { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; padding: 0; list-style: none; }
+.pr-liens li { margin: 0; }
+.pr-liens span { display: block; font-size: 8.5pt; color: var(--pr-gris); }
+
+/* À l'écran, la page imite une feuille ; à l'impression, rien autour. */
+@media screen {
+  .pr-presse-fond { background: #e9ecf2; min-height: 100vh; padding: 12mm 0; }
+  .pr-presse { padding: 16mm 18mm; box-shadow: 0 2px 16px rgba(22, 26, 34, 0.12); max-width: 210mm; }
+  .pr-couverture { height: auto; min-height: 240mm; }
+  .pr-section { margin-top: 14mm; padding-top: 10mm; border-top: 0.3mm dashed var(--pr-trait); }
+}
+@media print {
+  .pr-presse-fond { background: none; padding: 0; }
+}

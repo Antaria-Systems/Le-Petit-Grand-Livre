@@ -177,6 +177,16 @@ Une fiche imprimée garde l'identité, les chiffres clés, les graphiques et les
 - **Pages non couvertes** (département ou région sans couverture) en `noindex`.
 - **OpenSearch** (`/opensearch.xml`) : la recherche de communes s'ajoute aux moteurs du navigateur.
 
+### Espace presse
+
+La page `/presse` rassemble ce dont un journaliste a besoin :
+- le contact presse (`ASSO_EMAIL_PRESSE`, téléphone de l'association, réponse sous 24 h) ;
+- les téléchargements : communiqué et dossier de presse en PDF, kit visuels en ZIP, et CSV des communes du département (`/departements/<code>/donnees.csv`, une ligne par commune) ;
+- trois présentations prêtes à copier, les chiffres clés lus en base, les dates clés, des fiches à consulter ;
+- la méthode, les questions fréquentes, les visuels et la mention de source.
+
+Les textes, les chiffres et le contact viennent d'une seule source, `src/lib/presse.ts`. Elle alimente la page et les versions imprimables (`/presse/communique`, `/presse/dossier`, non indexées). Les PDF, captures, logos et le ZIP sont produits par `scripts/presse/generer.sh` (voir [exploitation.md](exploitation.md#9-opérations-ponctuelles)).
+
 ### Aperçus de partage
 
 Discord, Facebook, LinkedIn, WhatsApp, Telegram, Slack, X, iMessage : titre, description, adresse et grande image (Open Graph, carte `summary_large_image`) sur toutes les pages ; liseré bleu sur Discord (`theme-color`).
@@ -206,4 +216,5 @@ Discord, Facebook, LinkedIn, WhatsApp, Telegram, Slack, X, iMessage : titre, des
 | Les images de partage | `src/app/opengraph-image.tsx`, `src/app/(site)/communes/[slug]/opengraph-image.tsx`, `src/app/(site)/departements/[code]/opengraph-image.tsx` |
 | Titres, descriptions, données structurées | `src/lib/seo.ts`, `generateMetadata` de chaque page |
 | Le signalement aux moteurs (IndexNow) | `src/lib/indexnow.ts`, `scripts/worker.ts` |
-| La page Presse et ses visuels | `src/app/(site)/presse/page.tsx`, `public/presse/` |
+| La page Presse, ses textes et ses chiffres | `src/app/(site)/presse/page.tsx`, `src/lib/presse.ts` |
+| Le communiqué et le dossier de presse | `src/app/(impression)/presse/`, `src/app/(impression)/impression.css`, puis `scripts/presse/generer.sh` |
