@@ -19,6 +19,7 @@ export async function pagesDuSite(): Promise<PagePlan[]> {
     { chemin: "/regions", frequence: "monthly", priorite: 0.6 },
     { chemin: "/methodologie", frequence: "monthly", priorite: 0.5 },
     { chemin: "/a-propos", frequence: "yearly", priorite: 0.3 },
+    { chemin: "/presse", frequence: "monthly", priorite: 0.3 },
     { chemin: "/mentions-legales", frequence: "yearly", priorite: 0.1 },
     ...[...new Set(departements.map((d) => d.regionCode))].map((r): PagePlan => ({ chemin: `/regions/${r}`, frequence: "monthly", priorite: 0.5 })),
     ...departements.map((d): PagePlan => ({ chemin: `/departements/${d.code}`, frequence: "weekly", priorite: 0.7 })),

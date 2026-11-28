@@ -206,3 +206,4 @@ Discord, Facebook, LinkedIn, WhatsApp, Telegram, Slack, X, iMessage : titre, des
 | Les images de partage | `src/app/opengraph-image.tsx`, `src/app/(site)/communes/[slug]/opengraph-image.tsx`, `src/app/(site)/departements/[code]/opengraph-image.tsx` |
 | Titres, descriptions, données structurées | `src/lib/seo.ts`, `generateMetadata` de chaque page |
 | Le signalement aux moteurs (IndexNow) | `src/lib/indexnow.ts`, `scripts/worker.ts` |
+| La page Presse et ses visuels | `src/app/(site)/presse/page.tsx`, `public/presse/` |

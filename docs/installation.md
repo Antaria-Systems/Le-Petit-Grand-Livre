@@ -49,6 +49,7 @@ Toutes dans `.env` (jamais commité), modèle dans `.env.example`. Docker Compos
 | `DIRECTEUR_PUBLICATION` | `Prénom Nom, président` | Mentions légales, signature des courriers. |
 | `HEBERGEUR` | `Hetzner Online GmbH, adresse, téléphone` | Mentions légales. |
 | `ASSO_SITE` | `https://exemple.fr` | Facultatif : site de l'association (lien en pied de page, données structurées). |
+| `ASSO_EMAIL_PRESSE` | `presse@exemple.fr` | Facultatif : contact des journalistes sur la page Presse (à défaut, `ASSO_EMAIL`). |
 | `SOURCE_URL` | `https://github.com/…` | Lien « Code source » (AGPL). |
 | `DEPARTEMENTS_ACTIFS` | `11` | Départements couverts au démarrage (les autres s'activent depuis l'administration). |
 | `APP_ECOUTE` | `127.0.0.1:8087` | Adresse et port d'écoute du site, vus par le reverse proxy. |

@@ -52,6 +52,9 @@ export function Pied() {
                   <Link prefetch={false} href="/a-propos#contact">Nous écrire</Link>
                 </li>
                 <li>
+                  <Link prefetch={false} href="/presse">Espace presse</Link>
+                </li>
+                <li>
                   <Link prefetch={false} href="/methodologie#erreurs">Signaler une erreur</Link>
                 </li>
               </ul>

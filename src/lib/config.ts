@@ -11,6 +11,8 @@ export const site = {
     telephone: process.env.ASSO_TELEPHONE ?? "",
     /** Site de l'association (lien en pied de page, données structurées). */
     site: process.env.ASSO_SITE ?? "",
+    /** Contact des journalistes (page Presse) ; à défaut, l'adresse de contact. */
+    emailPresse: process.env.ASSO_EMAIL_PRESSE ?? "",
   },
   /** Dépôt public du code source (licence AGPL) : lien affiché en pied de page s'il est renseigné. */
   codeSource: process.env.SOURCE_URL ?? "",
