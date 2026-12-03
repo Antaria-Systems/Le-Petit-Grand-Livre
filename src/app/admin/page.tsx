@@ -186,6 +186,8 @@ export default async function TableauDeBord() {
             </ul>
             <p className="petit">
               <Link href="/admin/regions">Couvrir un nouveau département →</Link>
+              <br />
+              <Link href="/admin/explorer">Consulter une commune hors périmètre →</Link>
             </p>
             {taches.length > 0 && (
               <>

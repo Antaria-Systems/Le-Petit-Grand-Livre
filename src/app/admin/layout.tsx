@@ -33,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             Administration
           </Link>
           <Link href="/admin/regions">Territoires</Link>
+          <Link href="/admin/explorer">Explorer</Link>
           <Link href="/admin/demandes">Demandes</Link>
           <Link href="/admin/documents">Documents</Link>
           <Link href="/admin/depot">Déposer</Link>

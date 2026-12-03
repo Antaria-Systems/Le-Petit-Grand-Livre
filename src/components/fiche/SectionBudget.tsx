@@ -10,6 +10,10 @@ import { EnTeteSection } from "./EnTeteSection";
 type Props = {
   slug: string;
   nom: string;
+  /** Lien d'un exercice (par défaut : la fiche publique). */
+  lienAnnee?: (annee: number) => string;
+  /** Lien du CSV (par défaut : celui de la fiche publique ; null : pas de lien). */
+  lienCsv?: string | null;
   strate: number | null;
   annee: number;
   finances: FinancesCommune;
@@ -80,7 +84,7 @@ function Composition({ titre, sousTitre, liste, total, description }: { titre: s
   );
 }
 
-export function SectionBudget({ slug, nom, strate, annee, finances, refs }: Props) {
+export function SectionBudget({ slug, nom, strate, annee, finances, refs, lienAnnee = (y) => `/communes/${slug}?annee=${y}#budget`, lienCsv = `/communes/${slug}/donnees.csv` }: Props) {
   const ex = finances.parExercice.get(annee);
   const ref = refs.get(annee);
   if (!ex) return null;
@@ -119,7 +123,7 @@ export function SectionBudget({ slug, nom, strate, annee, finances, refs }: Prop
       >
         <nav className="selecteur-annee" aria-label="Choisir l'exercice">
           {annees.map((y) => (
-            <Link prefetch={false} key={y} href={`/communes/${slug}?annee=${y}#budget`} scroll={false} aria-current={y === annee ? "page" : undefined}>
+            <Link prefetch={false} key={y} href={lienAnnee(y)} scroll={false} aria-current={y === annee ? "page" : undefined}>
               {y}
             </Link>
           ))}
@@ -252,7 +256,13 @@ export function SectionBudget({ slug, nom, strate, annee, finances, refs }: Prop
 
       <p className="source">
         Source : OFGL, comptes du budget principal (balances comptables DGFiP), exercices {plage}, Licence Ouverte 2.0 ·{" "}
-        <Link prefetch={false} href="/methodologie#definitions">Définitions</Link> · <a href={`/communes/${slug}/donnees.csv`}>Télécharger les données (CSV)</a>
+        <Link prefetch={false} href="/methodologie#definitions">Définitions</Link>
+        {lienCsv && (
+          <>
+            {" "}
+            · <a href={lienCsv}>Télécharger les données (CSV)</a>
+          </>
+        )}
       </p>
     </section>
   );

@@ -10,10 +10,11 @@ import { getJson, odsExport } from "./http";
 
 export type Journal = (ligne: string) => void | Promise<void>;
 
-const GEO = "https://geo.api.gouv.fr";
-const OFGL = "https://data.ofgl.fr";
-const ANNUAIRE = "https://api-lannuaire.service-public.fr";
-const JEU_OFGL = "ofgl-base-communes";
+export const GEO = "https://geo.api.gouv.fr";
+export const OFGL = "https://data.ofgl.fr";
+export const ANNUAIRE = "https://api-lannuaire.service-public.fr";
+export const JEU_OFGL = "ofgl-base-communes";
+export const JEU_ANNUAIRE = "api-lannuaire-administration";
 
 /** Départements couverts : ceux activés en base, plus ceux de DEPARTEMENTS_ACTIFS. */
 export async function codesDepartementsActifs(): Promise<string[]> {
@@ -65,7 +66,7 @@ export async function importerCommunes(dep: string, log: Journal) {
   await log(`Département ${dep} : carte de situation (${chemins.size} contours)`);
 }
 
-type LigneOfgl = {
+export type LigneOfgl = {
   exer: string;
   com_code: string;
   agregat: string;
@@ -76,6 +77,7 @@ type LigneOfgl = {
   tranche_population: string | null;
   epci_name: string | null;
 };
+export const CHAMPS_OFGL = "exer,com_code,agregat,type_de_budget,montant,euros_par_habitant,ptot,tranche_population,epci_name";
 const annee = (exer: string) => Number(exer.slice(0, 4));
 
 /** Date du dernier import réussi (affichée sur les fiches : source et date de mise à jour, L.322-1 CRPA). */
@@ -84,14 +86,13 @@ async function noterImport(cle: string) {
   await db.etat.upsert({ where: { cle }, create: { cle, valeur }, update: { valeur } });
 }
 
-export async function importerFinances(dep: string, log: Journal) {
-  const lignes = await getJson<LigneOfgl[]>(
-    odsExport(OFGL, JEU_OFGL, {
-      where: `dep_code='${dep}'`,
-      select: "exer,com_code,agregat,type_de_budget,montant,euros_par_habitant,ptot,tranche_population,epci_name",
-    }),
-  );
-  const connues = new Set((await db.commune.findMany({ where: { departementCode: dep }, select: { code: true } })).map((c) => c.code));
+export type AgregatCalcule = { communeCode: string; exercice: number; agregat: string; typeBudget: string; montant: number; parHabitant: number | null };
+
+/**
+ * Lignes OFGL → agrégats par commune, exercice, agrégat et type de budget, plus la strate, l'EPCI et la
+ * population totale du dernier exercice. Partagé par l'import d'un département et l'aperçu d'une commune.
+ */
+export function agregerOfgl(lignes: LigneOfgl[], retenue: (code: string) => boolean) {
   type Cumul = {
     communeCode: string;
     exercice: number;
@@ -107,7 +108,7 @@ export async function importerFinances(dep: string, log: Journal) {
   // Population totale du budget principal par commune et exercice (communes nouvelles : plusieurs lignes)
   const populations = new Map<string, Map<number, number>>();
   for (const l of lignes) {
-    if (!connues.has(l.com_code) || l.montant === null) continue;
+    if (!retenue(l.com_code) || l.montant === null) continue;
     const exercice = annee(l.exer);
     const cle = `${l.com_code}|${exercice}|${l.agregat}|${l.type_de_budget}`;
     const principal = l.type_de_budget === "Budget principal";
@@ -138,7 +139,7 @@ export async function importerFinances(dep: string, log: Journal) {
       infos.set(l.com_code, { exercice, strate: l.tranche_population === null ? null : Number(l.tranche_population), epciNom: l.epci_name });
     }
   }
-  const donnees = [...cumul.values()].map((c) => {
+  const donnees: AgregatCalcule[] = [...cumul.values()].map((c) => {
     const parHabitant = c.nbLignes === 1 ? c.parHabitantOfgl : c.ptot > 0 ? Math.round((c.montant / c.ptot) * 100) / 100 : null;
     if (c.typeBudget === "Budget principal" && c.ptot > 0) {
       if (!populations.has(c.communeCode)) populations.set(c.communeCode, new Map());
@@ -147,6 +148,19 @@ export async function importerFinances(dep: string, log: Journal) {
     }
     return { communeCode: c.communeCode, exercice: c.exercice, agregat: c.agregat, typeBudget: c.typeBudget, montant: c.montant, parHabitant };
   });
+  const communes = new Map<string, { strate: number | null; epciNom: string | null; populationTotale: number | null }>();
+  for (const [code, info] of infos) {
+    const pops = populations.get(code);
+    communes.set(code, { strate: info.strate, epciNom: info.epciNom, populationTotale: pops ? pops.get(Math.max(...pops.keys())) ?? null : null });
+  }
+  const nouvelles = new Set([...cumul.values()].filter((c) => c.typeBudget === "Budget principal" && c.nbLignes > 1).map((c) => c.communeCode));
+  return { donnees, communes, nouvelles };
+}
+
+export async function importerFinances(dep: string, log: Journal) {
+  const lignes = await getJson<LigneOfgl[]>(odsExport(OFGL, JEU_OFGL, { where: `dep_code='${dep}'`, select: CHAMPS_OFGL }));
+  const connues = new Set((await db.commune.findMany({ where: { departementCode: dep }, select: { code: true } })).map((c) => c.code));
+  const { donnees, communes, nouvelles } = agregerOfgl(lignes, (code) => connues.has(code));
 
   // Garde-fou : une réponse OFGL vide ou tronquée ne doit pas effacer les comptes publiés.
   const avant = await db.agregatFinancier.count({ where: { commune: { departementCode: dep } } });
@@ -160,16 +174,13 @@ export async function importerFinances(dep: string, log: Journal) {
     },
     { timeout: 300_000, maxWait: 30_000 },
   );
-  for (const [code, info] of infos) {
-    const pops = populations.get(code);
-    const derniere = pops ? pops.get(Math.max(...pops.keys())) ?? null : null;
-    await db.commune.update({ where: { code }, data: { strate: info.strate, epciNom: info.epciNom, populationTotale: derniere } });
+  for (const [code, info] of communes) {
+    await db.commune.update({ where: { code }, data: { strate: info.strate, epciNom: info.epciNom, populationTotale: info.populationTotale } });
   }
   await noterImport(`import:finances:${dep}`);
-  const nouvelles = [...cumul.values()].filter((c) => c.typeBudget === "Budget principal" && c.nbLignes > 1);
   await log(
-    `Département ${dep} : ${donnees.length} agrégats financiers pour ${infos.size} communes` +
-      (nouvelles.length ? ` (${new Set(nouvelles.map((c) => c.communeCode)).size} commune(s) nouvelle(s) : montants par habitant recalculés)` : ""),
+    `Département ${dep} : ${donnees.length} agrégats financiers pour ${communes.size} communes` +
+      (nouvelles.size ? ` (${nouvelles.size} commune(s) nouvelle(s) : montants par habitant recalculés)` : ""),
   );
 }
 
@@ -198,39 +209,49 @@ async function referencesARafraichir(): Promise<boolean> {
   return ref._max.exercice === null || (agr._max.exercice !== null && ref._max.exercice < agr._max.exercice);
 }
 
+export type LigneAnnuaire = { code_insee_commune: string; adresse_courriel: string | null; telephone: string | null; adresse: string | null; site_internet: string | null };
+export const CHAMPS_ANNUAIRE = "code_insee_commune,adresse_courriel,telephone,adresse,site_internet";
+
+const premier = <T,>(json: string | null): T | null => {
+  try {
+    return json ? ((JSON.parse(json) as T[])[0] ?? null) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Coordonnées d'une mairie telles que publiées par l'Annuaire de l'administration. */
+export function coordonneesMairie(l: LigneAnnuaire) {
+  const a = premier<Record<string, string>>(l.adresse);
+  const site = premier<{ valeur: string }>(l.site_internet)?.valeur ?? null;
+  return {
+    email: l.adresse_courriel?.split(";")[0]?.trim() || null,
+    telephone: premier<{ valeur: string }>(l.telephone)?.valeur ?? null,
+    adresse: a
+      ? [a.numero_voie, a.complement1, a.complement2, a.service_distribution, `${a.code_postal ?? ""} ${a.nom_commune ?? ""}`.trim()].filter((p) => p && p.trim()).join(", ") || null
+      : null,
+    // Seules les adresses http(s) sont reprises (jamais un lien « javascript: » ou autre).
+    site: site && /^https?:\/\//i.test(site) ? site : null,
+  };
+}
+
 export async function importerAnnuaire(dep: string, log: Journal) {
-  type L = { code_insee_commune: string; adresse_courriel: string | null; telephone: string | null; adresse: string | null; site_internet: string | null };
-  const premier = <T,>(json: string | null): T | null => {
-    try {
-      return json ? ((JSON.parse(json) as T[])[0] ?? null) : null;
-    } catch {
-      return null;
-    }
-  };
-  const adresse = (json: string | null) => {
-    const a = premier<Record<string, string>>(json);
-    if (!a) return null;
-    return [a.numero_voie, a.complement1, a.complement2, a.service_distribution, `${a.code_postal ?? ""} ${a.nom_commune ?? ""}`.trim()].filter((p) => p && p.trim()).join(", ") || null;
-  };
-  const lignes = await getJson<L[]>(
-    odsExport(ANNUAIRE, "api-lannuaire-administration", {
-      where: `startswith(code_insee_commune,'${dep}') and pivot like 'mairie'`,
-      select: "code_insee_commune,adresse_courriel,telephone,adresse,site_internet",
-    }),
+  const lignes = await getJson<LigneAnnuaire[]>(
+    odsExport(ANNUAIRE, JEU_ANNUAIRE, { where: `startswith(code_insee_commune,'${dep}') and pivot like 'mairie'`, select: CHAMPS_ANNUAIRE }),
   );
   let maj = 0;
   for (const l of lignes) {
     // Les coordonnées saisies à la main dans l'admin priment : on ne complète que les champs vides.
     const c = await db.commune.findUnique({ where: { code: l.code_insee_commune }, select: { mairieEmail: true, mairieTelephone: true, mairieAdresse: true, mairieSite: true } });
     if (!c) continue;
+    const m = coordonneesMairie(l);
     await db.commune.update({
       where: { code: l.code_insee_commune },
       data: {
-        mairieEmail: c.mairieEmail ?? (l.adresse_courriel?.split(";")[0]?.trim() || null),
-        mairieTelephone: c.mairieTelephone ?? premier<{ valeur: string }>(l.telephone)?.valeur ?? null,
-        mairieAdresse: c.mairieAdresse ?? adresse(l.adresse),
-        // Seules les adresses http(s) sont reprises (jamais un lien « javascript: » ou autre).
-        mairieSite: c.mairieSite ?? ((v) => (v && /^https?:\/\//i.test(v) ? v : null))(premier<{ valeur: string }>(l.site_internet)?.valeur ?? null),
+        mairieEmail: c.mairieEmail ?? m.email,
+        mairieTelephone: c.mairieTelephone ?? m.telephone,
+        mairieAdresse: c.mairieAdresse ?? m.adresse,
+        mairieSite: c.mairieSite ?? m.site,
       },
     });
     maj++;
