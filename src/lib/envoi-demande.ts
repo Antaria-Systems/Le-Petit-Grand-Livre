@@ -47,7 +47,10 @@ export function messageErreurEnvoi(e: unknown): string {
 
 /** Le relais a-t-il pu accepter le message malgré l'erreur ? (coupure pendant ou après DATA) */
 function issueIncertaine(e: unknown): boolean {
-  const err = e as { command?: string; code?: string };
+  const err = e as { command?: string; code?: string; responseCode?: number };
+  // Une réponse d'erreur du serveur (4xx/5xx, même après DATA : quota dépassé, message refusé) est un
+  // refus net : le message n'a PAS été accepté. Seule une coupure sans réponse laisse un doute.
+  if (typeof err.responseCode === "number" && err.responseCode >= 400) return false;
   return err.command === "DATA" || (err.code === "ETIMEDOUT" && err.command !== "CONN" && err.command !== "EHLO" && err.command !== "STARTTLS");
 }
 
