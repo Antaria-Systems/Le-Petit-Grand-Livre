@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifierAdminPage } from "@/lib/admin";
 import { db } from "@/lib/db";
+import { lirePauseEnvoi } from "@/lib/envoi-demande";
 import { situationDemande, statutAffiche } from "@/lib/demande";
 import { formatDateCourte, formatEntier } from "@/lib/format";
 import { formatDateHeureCourte } from "@/lib/heure";
@@ -32,6 +33,7 @@ export default async function TableauDeBord() {
     db.etat.findMany({ where: { cle: { startsWith: "battement:" } } }),
     db.commune.count({ where: { departement: { actif: true }, OR: [{ mairieEmail: null }, { mairieEmail: "" }] } }),
   ]);
+  const pauseEnvoi = await lirePauseEnvoi();
   const nb = (s: string) => parStatut.find((p) => p.statut === s)?._count ?? 0;
   const ordreNiveau = { urgent: 0, attention: 1, info: 2 } as const;
   const alertes = demandes
@@ -146,6 +148,12 @@ export default async function TableauDeBord() {
           </div>
           <div className="carte">
             <h2 className="titre-carte">Envois programmés</h2>
+            {pauseEnvoi && (
+              <p className="petit">
+                <span className="badge badge-alerte">En pause</span> Limite quotidienne du relais atteinte depuis {formatDateHeureCourte(new Date(pauseEnvoi.depuis))}. Prochain essai à{" "}
+                {formatDateHeureCourte(new Date(pauseEnvoi.prochainTest))} (essai n° {pauseEnvoi.essais}) : les envois reprennent dès que le relais répond. Aucune demande n&apos;est perdue.
+              </p>
+            )}
             {programmees.length === 0 ? (
               <p className="discret">Aucun envoi programmé.</p>
             ) : (

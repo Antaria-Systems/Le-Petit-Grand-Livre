@@ -11,7 +11,7 @@ if (url) process.env.DATABASE_URL = url;
 process.env.SMTP_FROM ??= "test@example.com";
 
 const { db } = await import("../src/lib/db");
-const { envoyerDemandeMaintenant, traiterEnvoisProgrammes } = await import("../src/lib/envoi-demande");
+const { envoyerDemandeMaintenant, traiterEnvoisProgrammes, lirePauseEnvoi, LimiteRelais } = await import("../src/lib/envoi-demande");
 
 type Faux = { appels: number; sendMail: (m: unknown) => Promise<{ messageId: string }> };
 function transportLent(ms = 300): Faux {
@@ -101,12 +101,81 @@ test("coupure pendant la transmission : réservation conservée, état incertain
   assert.equal(t.appels, 0);
 });
 
-test("envoi programmé avec plus de 6 h de retard : annulé et signalé, rien n'est parti", { skip: !url }, async () => {
+test("envoi programmé avec plus de 6 h de retard et traitement arrêté : annulé et signalé, rien n'est parti", { skip: !url }, async () => {
   await db.demande.update({ where: { id }, data: { envoiEnCoursLe: null, erreurEnvoi: null, envoiProgrammeLe: new Date(Date.now() - 7 * 3600_000) } });
+  // Le traitement des envois n'a pas tourné depuis 7 h (worker arrêté).
+  const ancien = new Date(Date.now() - 7 * 3600_000).toISOString();
+  await db.etat.upsert({ where: { cle: "envoi:passage" }, create: { cle: "envoi:passage", valeur: ancien }, update: { valeur: ancien } });
   const t = transportLent(10);
   await traiterEnvoisProgrammes(() => {}, t as never);
   assert.equal(t.appels, 0);
   const d = await db.demande.findUniqueOrThrow({ where: { id } });
   assert.equal(d.envoiProgrammeLe, null);
   assert.match(d.erreurEnvoi ?? "", /retard/);
+});
+
+
+/* ───────────── Limite quotidienne du relais : pause, essai, reprise ───────────── */
+
+const LIMITE = Object.assign(new Error("550-5.7.1 Daily SMTP relay limit exceeded for this customer."), { responseCode: 550, response: "550-5.7.1 Daily SMTP relay limit exceeded for this customer." });
+
+function transportLimite(): Faux & { ouvert: boolean } {
+  const t = {
+    appels: 0,
+    ouvert: false,
+    sendMail: async () => {
+      t.appels++;
+      if (!t.ouvert) throw LIMITE;
+      return { messageId: `<test-${Date.now()}-${t.appels}@example.com>` };
+    },
+  };
+  return t;
+}
+
+test("limite du relais : pause, l'envoi garde sa place, un seul test toutes les 30 min, puis reprise", { skip: !url }, async () => {
+  const mk = (commune: string) =>
+    db.demande.create({
+      data: { communeCode: commune, annee: ANNEE, objet: "TEST", corps: "TEST corps ".repeat(5), destinataire: "m@example.com", statut: "BROUILLON", envoiProgrammeLe: new Date(Date.now() - 60_000) },
+    });
+  await db.etat.deleteMany({ where: { cle: { in: ["envoi:pause", "envoi:passage"] } } });
+  const a = await mk("11198");
+  const b = await mk("11197");
+  const t = transportLimite();
+  const log: string[] = [];
+
+  // 1. Limite atteinte : pause, rien n'est perdu
+  assert.equal(await traiterEnvoisProgrammes((l) => log.push(l), t as never), 0);
+  assert.equal(t.appels, 1, "la tournée s'arrête au premier refus");
+  const pause = await lirePauseEnvoi();
+  assert.ok(pause && pause.essais === 1);
+  for (const id of [a.id, b.id]) {
+    const d = await db.demande.findUniqueOrThrow({ where: { id } });
+    assert.equal(d.statut, "BROUILLON");
+    assert.ok(d.envoiProgrammeLe, "heure programmée conservée");
+    assert.equal(d.erreurEnvoi, null);
+    assert.equal(d.envoiEnCoursLe, null);
+  }
+
+  // 2. Avant l'échéance : aucun essai
+  await traiterEnvoisProgrammes(() => {}, t as never);
+  assert.equal(t.appels, 1);
+
+  // 3. Échéance atteinte, relais toujours bloqué : un seul essai, pause prolongée
+  await db.etat.update({ where: { cle: "envoi:pause" }, data: { valeur: JSON.stringify({ ...pause, prochainTest: new Date(Date.now() - 1000).toISOString() }) } });
+  await traiterEnvoisProgrammes(() => {}, t as never);
+  assert.equal(t.appels, 2, "un seul envoi de test");
+  assert.equal((await lirePauseEnvoi())!.essais, 2);
+
+  // 4. Échéance atteinte, relais débloqué : le test réussit, la pause est levée
+  t.ouvert = true;
+  const p2 = await lirePauseEnvoi();
+  await db.etat.update({ where: { cle: "envoi:pause" }, data: { valeur: JSON.stringify({ ...p2, prochainTest: new Date(Date.now() - 1000).toISOString() }) } });
+  assert.equal(await traiterEnvoisProgrammes(() => {}, t as never), 1);
+  assert.equal(await lirePauseEnvoi(), null);
+
+  // 5. Passage suivant : le reste de la file part
+  assert.equal(await traiterEnvoisProgrammes(() => {}, t as never), 1);
+  const envoyees = await db.demande.count({ where: { id: { in: [a.id, b.id] }, statut: "ENVOYEE" } });
+  assert.equal(envoyees, 2);
+  assert.ok(LimiteRelais);
 });

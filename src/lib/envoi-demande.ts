@@ -17,6 +17,35 @@ import { delais, formatJourParis } from "./demande";
 import { formatDateHeureCourte } from "./heure";
 import { expediteur, transporteur } from "./mail";
 
+/** Le relais a atteint sa limite quotidienne : rien n'est parti, les envois attendent le déblocage. */
+export class LimiteRelais extends Error {}
+
+/** Reconnaît le refus « limite quotidienne / de pointe du relais » de Google (550 5.7.1, 450 4.2.1). */
+export function estLimiteRelais(e: unknown): boolean {
+  const err = e as { response?: string; message?: string };
+  return /Daily SMTP relay limit|dailylimit|peak SMTP relay limit|SMTP relay sending limits/i.test(`${err.response ?? ""} ${err.message ?? ""}`);
+}
+
+const PAUSE_CLE = "envoi:pause";
+const PASSAGE_CLE = "envoi:passage";
+/** Pendant une pause, un seul envoi sert de test toutes les 30 minutes. */
+export const INTERVALLE_TEST_MS = 30 * 60_000;
+/** Envois par passage de la boucle (30 s) : une reprise se fait par petites tournées, pas en rafale. */
+export const MAX_PAR_PASSAGE = 10;
+
+export type PauseEnvoi = { depuis: string; prochainTest: string; essais: number };
+
+export async function lirePauseEnvoi(): Promise<PauseEnvoi | null> {
+  const e = await db.etat.findUnique({ where: { cle: PAUSE_CLE } });
+  if (!e) return null;
+  try {
+    return JSON.parse(e.valeur) as PauseEnvoi;
+  } catch {
+    return null;
+  }
+}
+const ecrireEtat = (cle: string, valeur: string) => db.etat.upsert({ where: { cle }, create: { cle, valeur }, update: { valeur } });
+
 /** Un envoi est déjà en cours ou a déjà eu lieu : rien n'a été fait. */
 export class EnvoiDejaEnCours extends Error {}
 /** Le courriel est (peut-être) parti, mais l'état n'a pas pu être enregistré : ne pas renvoyer. */
@@ -33,7 +62,8 @@ export function messageErreurEnvoi(e: unknown): string {
   const detail = (err.response || err.message || String(e)).slice(0, 300);
   const code = err.code ?? "";
   let texte = "le relais de messagerie a refusé l'envoi";
-  if (code === "EDNS" || /ENOTFOUND|EAI_AGAIN/.test(detail)) texte = "relais de messagerie introuvable (DNS)";
+  if (estLimiteRelais(e)) texte = "limite quotidienne du relais de messagerie atteinte";
+  else if (code === "EDNS" || /ENOTFOUND|EAI_AGAIN/.test(detail)) texte = "relais de messagerie introuvable (DNS)";
   else if (code === "ECONNECTION" || code === "ESOCKET" || /ECONNREFUSED|ECONNRESET|EHOSTUNREACH/.test(detail)) texte = "relais de messagerie injoignable";
   else if (code === "ETIMEDOUT") texte = "le relais de messagerie ne répond pas (délai dépassé)";
   else if (code === "EAUTH") texte = "authentification refusée par le relais de messagerie";
@@ -55,7 +85,7 @@ function issueIncertaine(e: unknown): boolean {
 }
 
 export async function envoyerDemandeMaintenant(id: string, copieCachee: boolean, transport: Transporter = transporteur()) {
-  const avant = await db.demande.findUniqueOrThrow({ where: { id }, select: { statut: true, envoiEnCoursLe: true, destinataire: true } });
+  const avant = await db.demande.findUniqueOrThrow({ where: { id }, select: { statut: true, envoiEnCoursLe: true, destinataire: true, envoiProgrammeLe: true } });
   if (avant.statut !== "BROUILLON") throw new EnvoiDejaEnCours("Cette demande a déjà été envoyée.");
   if (avant.envoiEnCoursLe) throw new EnvoiDejaEnCours("Un envoi de cette demande est déjà en cours.");
   const verif = z.string().email().safeParse(avant.destinataire);
@@ -91,6 +121,11 @@ export async function envoyerDemandeMaintenant(id: string, copieCachee: boolean,
       throw new EnvoiIncertain(message);
     }
     // Refus certain : rien n'est parti, la demande redevient envoyable.
+    if (estLimiteRelais(e)) {
+      // Limite du relais : la demande garde sa place dans la file (heure programmée conservée).
+      await db.demande.update({ where: { id }, data: { envoiEnCoursLe: null, envoiProgrammeLe: avant.envoiProgrammeLe } });
+      throw new LimiteRelais(messageErreurEnvoi(e));
+    }
     await db.demande.update({ where: { id }, data: { envoiEnCoursLe: null } });
     throw new Error(messageErreurEnvoi(e));
   }
@@ -137,15 +172,27 @@ export async function envoyerDemandeMaintenant(id: string, copieCachee: boolean,
  */
 export async function traiterEnvoisProgrammes(log: (l: string) => void = console.log, transport?: Transporter): Promise<number> {
   const maintenant = new Date();
+
+  // Le traitement a-t-il été arrêté longtemps (worker coupé) ? Sinon, un retard vient d'une pause du relais.
+  const dernier = await db.etat.findUnique({ where: { cle: PASSAGE_CLE } });
+  const arretLongtemps = !!dernier && maintenant.getTime() - new Date(dernier.valeur).getTime() > RETARD_MAX_MS;
+  await ecrireEtat(PASSAGE_CLE, maintenant.toISOString());
+
+  // Limite du relais atteinte : on attend le prochain essai (un seul envoi sert de test).
+  const pause = await lirePauseEnvoi();
+  if (pause && maintenant.getTime() < new Date(pause.prochainTest).getTime()) return 0;
+
   const dues = await db.demande.findMany({
     where: { statut: "BROUILLON", envoiProgrammeLe: { lte: maintenant }, envoiEnCoursLe: null },
+    orderBy: { envoiProgrammeLe: "asc" },
+    take: pause ? 1 : MAX_PAR_PASSAGE,
     select: { id: true, envoiProgrammeLe: true, envoiCopieCachee: true, commune: { select: { nom: true } } },
   });
   let envoyees = 0;
   for (const d of dues) {
     const prevu = d.envoiProgrammeLe!;
     // Worker arrêté longtemps : on n'envoie pas un courrier avec des jours de retard sans le dire.
-    if (maintenant.getTime() - prevu.getTime() > RETARD_MAX_MS) {
+    if (arretLongtemps && maintenant.getTime() - prevu.getTime() > RETARD_MAX_MS) {
       const heures = Math.round((maintenant.getTime() - prevu.getTime()) / 3600_000);
       await db.demande.updateMany({
         where: { id: d.id, statut: "BROUILLON", envoiProgrammeLe: prevu, envoiEnCoursLe: null },
@@ -161,8 +208,21 @@ export async function traiterEnvoisProgrammes(log: (l: string) => void = console
       const r = await envoyerDemandeMaintenant(d.id, d.envoiCopieCachee, transport);
       envoyees++;
       log(`[envoi programmé] ${d.commune.nom} : demande envoyée, réponse attendue avant le ${formatJourParis(r.echeanceReponse!)}`);
+      if (pause) {
+        // Le test a réussi : le relais est débloqué, la reprise se fait dès le passage suivant.
+        await db.etat.deleteMany({ where: { cle: PAUSE_CLE } });
+        log("[envoi programmé] relais débloqué : reprise des envois");
+      }
     } catch (e) {
       if (e instanceof EnvoiDejaEnCours) continue; // un autre processus s'en occupe
+      if (e instanceof LimiteRelais) {
+        const essais = (pause?.essais ?? 0) + 1;
+        const prochain = new Date(maintenant.getTime() + INTERVALLE_TEST_MS);
+        const etat: PauseEnvoi = { depuis: pause?.depuis ?? maintenant.toISOString(), prochainTest: prochain.toISOString(), essais };
+        await ecrireEtat(PAUSE_CLE, JSON.stringify(etat));
+        log(`[envoi programmé] limite du relais atteinte après ${envoyees} envoi${envoyees > 1 ? "s" : ""} : pause, prochain essai à ${formatDateHeureCourte(prochain)} (essai n° ${essais})`);
+        break; // les demandes restantes gardent leur place dans la file
+      }
       const message = e instanceof Error ? e.message : String(e);
       if (!(e instanceof EnvoiIncertain)) {
         await db.demande.update({
