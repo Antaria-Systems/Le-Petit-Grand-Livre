@@ -1940,6 +1940,40 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
 ::view-transition-old(root),
 ::view-transition-new(root) { animation-duration: var(--duree); }
 
+/* ───────────── Détails d'accueil ─────────────
+   Un trait rouge se trace sous « votre commune », le texte du hero entre en cascade,
+   le bouton principal reçoit un reflet. */
+
+.hero h1 .surligne {
+  background-image: linear-gradient(var(--rouge), var(--rouge));
+  background-repeat: no-repeat;
+  background-position: 0 92%;
+  background-size: 100% 0.12em;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hero h1 .surligne { animation: souligner 0.9s var(--courbe-sortie) 0.5s backwards; }
+  .hero-grille > div > :is(.surtitre, h1, .chapo, #recherche, .hero-exemple) { animation: monter 0.6s var(--courbe-sortie) backwards; }
+  .hero-grille > div > .surtitre { animation-delay: 0.05s; }
+  .hero-grille > div > h1 { animation-delay: 0.12s; }
+  .hero-grille > div > .chapo { animation-delay: 0.22s; }
+  .hero-grille > div > #recherche { animation-delay: 0.32s; }
+  .hero-grille > div > .hero-exemple { animation-delay: 0.42s; }
+
+  .bouton-principal { position: relative; overflow: hidden; }
+  .bouton-principal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+    translate: -120% 0;
+    pointer-events: none;
+  }
+  .bouton-principal:hover::after { translate: 120% 0; transition: translate 0.7s var(--courbe); }
+}
+@keyframes souligner {
+  from { background-size: 0 0.12em; }
+}
+
 /* ───────────── Animations ───────────── */
 
 @keyframes reveler {

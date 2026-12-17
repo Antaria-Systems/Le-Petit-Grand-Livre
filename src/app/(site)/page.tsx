@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Compteur } from "@/components/Compteur";
 import { DonneesStructurees } from "@/components/DonneesStructurees";
 import { IconeFleche, PictoCourrier, PictoDonnees, PictoOccultation } from "@/components/Icones";
 import { RechercheCommune } from "@/components/RechercheCommune";
@@ -77,7 +78,7 @@ export default async function Accueil() {
         <div className="conteneur hero-grille">
           <div>
             <p className="surtitre">Transparence des finances locales</p>
-            <h1 id="titre-accueil">Où va l&apos;argent de votre commune&nbsp;?</h1>
+            <h1 id="titre-accueil">Où va l&apos;argent de <span className="surligne">votre commune</span>&nbsp;?</h1>
             <p className="chapo">
               Budget, dette, indemnités des élus, factures de travaux&nbsp;: nous rassemblons les comptes publics et les documents
               obtenus auprès des mairies, et nous les rendons lisibles.
@@ -101,21 +102,29 @@ export default async function Accueil() {
                   {accord(nbCommunes, "commune couverte", "communes couvertes")}
                   {nbAvecDocuments > 0 && <span className="hero-precision"> dont {formatEntier(nbAvecDocuments)} avec des documents de la mairie</span>}
                 </dt>
-                <dd className="chiffres">{formatEntier(nbCommunes)}</dd>
+                <dd className="chiffres">
+                  <Compteur valeur={nbCommunes} texte={formatEntier(nbCommunes)} />
+                </dd>
               </div>
               <div>
                 <dt>{accord(nbDocuments, "document de mairie publié", "documents de mairies publiés")}</dt>
-                <dd className="chiffres">{formatEntier(nbDocuments)}</dd>
+                <dd className="chiffres">
+                  <Compteur valeur={nbDocuments} texte={formatEntier(nbDocuments)} />
+                </dd>
               </div>
               {nbDemandes > 0 ? (
                 <div>
                   <dt>{accord(nbDemandes, "demande adressée aux mairies", "demandes adressées aux mairies")}</dt>
-                  <dd className="chiffres">{formatEntier(nbDemandes)}</dd>
+                  <dd className="chiffres">
+                  <Compteur valeur={nbDemandes} texte={formatEntier(nbDemandes)} />
+                </dd>
                 </div>
               ) : (
                 <div>
                   <dt>{accord(nbChantiers, "chantier de travaux documenté", "chantiers de travaux documentés")}</dt>
-                  <dd className="chiffres">{formatEntier(nbChantiers)}</dd>
+                  <dd className="chiffres">
+                  <Compteur valeur={nbChantiers} texte={formatEntier(nbChantiers)} />
+                </dd>
                 </div>
               )}
             </dl>
