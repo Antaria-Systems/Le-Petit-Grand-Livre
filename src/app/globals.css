@@ -1616,16 +1616,127 @@ details > summary { cursor: pointer; }
 
 /* ───────────── Administration ───────────── */
 
-.admin-barre { background: var(--admin-bg); color: #ffffff; font-size: 0.9375rem; }
-.admin-barre .conteneur { display: flex; align-items: center; gap: 4px 20px; min-height: 48px; flex-wrap: wrap; }
-.admin-barre a { color: #ffffff; text-decoration: none; padding: 4px 0; }
-.admin-barre a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.admin-barre .admin-marque { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.8125rem; padding-right: 16px; border-right: 1px solid rgba(255, 255, 255, 0.25); }
-.admin-barre .discret { color: rgba(255, 255, 255, 0.72); margin-left: auto; }
-.admin-barre .lien-bouton { color: #ffffff; }
-.admin-barre .admin-site { font-size: 0.875rem; }
-.admin-barre .bouton-theme { color: #ffffff; background: transparent; border-color: rgba(255, 255, 255, 0.4); width: 32px; height: 32px; }
-.admin-barre .bouton-theme:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+/* Coque d'administration : barre latérale (bureau) ou bandeau défilant (mobile) */
+.admin { min-height: 100vh; background: var(--surface-2); }
+.admin-lateral {
+  --lateral-ligne: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, var(--admin-bg), color-mix(in srgb, var(--admin-bg) 82%, #000));
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 14px 16px;
+}
+.admin-lateral a { color: inherit; text-decoration: none; }
+.admin-marque { display: flex; align-items: center; gap: 12px; padding: 2px 6px 4px; }
+.admin-marque span { display: grid; line-height: 1.15; }
+.admin-marque strong { font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em; }
+.admin-marque small { font-size: 0.6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.62); }
+
+.admin-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.admin-nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.8);
+  transition: background-color var(--duree-rapide), color var(--duree-rapide);
+}
+.admin-nav a:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
+.admin-nav a.actif { background: rgba(255, 255, 255, 0.15); color: #ffffff; font-weight: 700; }
+.admin-nav a.actif::before { content: ""; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 4px; border-radius: 0 3px 3px 0; background: var(--rouge); }
+.admin-nav a:focus-visible, .admin-compte a:focus-visible, .admin-deconnexion:focus-visible, .admin-marque:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.admin-icone { flex: none; opacity: 0.9; }
+
+.admin-compte { margin-top: auto; display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--lateral-ligne); }
+.admin-utilisateur { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.78); line-height: 1.3; }
+.admin-pastille { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.16); color: #ffffff; font-weight: 800; font-size: 0.875rem; }
+.admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-actions .admin-site { flex: 1; font-size: 0.875rem; padding: 7px 10px; border-radius: 8px; color: rgba(255, 255, 255, 0.85); }
+.admin-actions .admin-site:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
+.admin-actions form { flex: 1 0 100%; margin: 0; }
+.admin-deconnexion {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: transparent;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duree-rapide), border-color var(--duree-rapide);
+}
+.admin-deconnexion:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.55); }
+.admin-lateral .bouton-theme { color: #ffffff; background: transparent; border-color: rgba(255, 255, 255, 0.32); width: 34px; height: 34px; border-radius: 8px; }
+.admin-lateral .bouton-theme:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+
+.admin-principal { min-width: 0; padding-bottom: 56px; }
+
+@media (min-width: 992px) {
+  .admin { display: grid; grid-template-columns: 256px minmax(0, 1fr); }
+  .admin-lateral { position: sticky; top: 0; height: 100vh; overflow-y: auto; align-self: start; }
+  .admin-principal .conteneur { max-width: 1240px; }
+}
+/* Mobile : bandeau (marque + compte, recherche, navigation qui défile) ; rien ne passe à la ligne */
+@media (max-width: 991.98px) {
+  .admin-lateral {
+    position: relative;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "marque compte" "recherche recherche" "nav nav";
+    align-items: center;
+    gap: 10px 12px;
+    padding: 10px 14px 8px;
+  }
+  .admin-marque { grid-area: marque; }
+  .admin-marque small { display: none; }
+  .recherche-admin { grid-area: recherche; }
+  .admin-nav { grid-area: nav; margin: 0 -14px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
+  .admin-nav::-webkit-scrollbar { display: none; }
+  .admin-nav ul { display: flex; gap: 6px; width: max-content; }
+  .admin-nav a { padding: 8px 12px; border-radius: 999px; white-space: nowrap; }
+  .admin-nav a.actif::before { display: none; }
+  .admin-compte { grid-area: compte; margin: 0; padding: 0; border: 0; gap: 0; }
+  .admin-utilisateur { display: none; }
+  .admin-actions { flex-wrap: nowrap; }
+  .admin-actions .admin-site { flex: none; }
+  .admin-actions form { flex: none; }
+  .admin-deconnexion { width: auto; white-space: nowrap; padding: 7px 10px; }
+}
+
+/* Contenu des pages d'administration : cartes, tuiles, tableaux plus soignés */
+.admin-principal .section { padding-top: 36px; }
+.admin-principal h1 { font-size: 1.75rem; letter-spacing: -0.02em; margin-bottom: 20px; }
+.admin-principal .carte { border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 30, 60, 0.05), 0 6px 18px -14px rgba(20, 30, 60, 0.25); }
+.admin-principal .titre-carte { font-size: 1.0625rem; }
+.admin-principal .chiffres-cles { gap: 14px; }
+.admin-principal .chiffres-cles > div { border-radius: 14px; border: 1px solid var(--line); border-top: 3px solid var(--brand); box-shadow: 0 1px 2px rgba(20, 30, 60, 0.05); transition: transform var(--duree) var(--courbe), box-shadow var(--duree) var(--courbe); }
+.admin-principal .chiffres-cles > div:hover { transform: translateY(-2px); box-shadow: var(--ombre-survol); }
+.admin-principal .chiffres-cles dd a { color: inherit; text-decoration: none; }
+.admin-principal .chiffres-cles dd a:hover { color: var(--brand); }
+.admin-principal .liste-alertes li { border-radius: 10px; }
+.admin-principal .badge { border-radius: 999px; padding: 1px 10px; }
+.admin-principal thead th { background: var(--surface); position: sticky; top: 0; border-bottom: 1px solid var(--line-strong); text-transform: uppercase; letter-spacing: 0.03em; font-size: 0.75rem; color: var(--muted); }
+.admin-principal tbody tr:nth-child(even) { background: transparent; }
+.admin-principal tbody tr:hover { background: var(--brand-975); }
+.admin-principal .tableau-defilant { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.admin-principal input:not([type="checkbox"]):not([type="radio"]),
+.admin-principal select,
+.admin-principal textarea { border-radius: 8px; }
+.admin-principal .bouton { border-radius: 8px; }
+
+/* Recherche de commune dans le menu d'administration */
+.recherche-admin { position: relative; }
+.recherche-admin input { width: 100%; background: rgba(255, 255, 255, 0.1); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 10px; padding: 9px 12px 9px 34px; font: inherit; font-size: 0.875rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.75' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 11px 50%; transition: background-color var(--duree-rapide), border-color var(--duree-rapide); }
+.recherche-admin input:focus { outline: none; background-color: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.6); }
+.recherche-admin input::placeholder { color: rgba(255, 255, 255, 0.65); }
 
 /* Demandes : aperçu du courrier à relire, encadré d'alerte (envoi bloqué) */
 .apercu-courrier { max-height: 320px; overflow: auto; background: var(--surface); border: 1px solid var(--line); padding: 12px 16px; margin: 8px 0 12px; }
@@ -1836,12 +1947,8 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
   .table-comparaison .ecart { flex: 1; max-width: 70%; }
 }
 
-/* Recherche de commune dans la barre d'administration */
-.recherche-admin { position: relative; }
-.recherche-admin input { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 4px; padding: 5px 10px; width: 11rem; font: inherit; font-size: 0.875rem; }
-.recherche-admin input::placeholder { color: rgba(255, 255, 255, 0.7); }
-.recherche-admin-liste { position: absolute; z-index: 50; top: calc(100% + 4px); left: 0; min-width: 20rem; margin: 0; padding: 4px 0; list-style: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
-.recherche-admin-liste li { padding: 6px 12px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.recherche-admin-liste { position: absolute; z-index: 50; top: calc(100% + 4px); left: 0; right: 0; min-width: 0; border-radius: 10px; overflow: hidden; margin: 0; padding: 4px 0; list-style: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.recherche-admin-liste li { padding: 8px 12px; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
 .recherche-admin-liste li[aria-selected="true"] { background: var(--brand-950); }
 .recherche-admin-france { border-top: 1px solid var(--line); color: var(--brand); font-size: 0.875rem; }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/auth";
+import { NavAdmin } from "@/components/admin/NavAdmin";
 import { RechercheAdmin } from "@/components/admin/RechercheAdmin";
 import { BoutonTheme } from "@/components/BoutonTheme";
 import { LogoRegistre } from "@/components/Icones";
@@ -26,35 +27,39 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </li>
         </ul>
       </nav>
-      <div className="admin-barre">
-        <div className="conteneur">
-          <Link href="/admin" className="admin-marque" title={`${site.nom} · administration`}>
-            <LogoRegistre taille={28} />
-            Administration
-          </Link>
-          <Link href="/admin/regions">Territoires</Link>
-          <Link href="/admin/explorer">Explorer</Link>
-          <Link href="/admin/demandes">Demandes</Link>
-          <Link href="/admin/documents">Documents</Link>
-          <Link href="/admin/depot">Déposer</Link>
-          <RechercheAdmin />
-          <span className="discret petit">
-            {admin.mode === "oidc" ? admin.nom : "Accès provisoire par mot de passe"}
+      <aside className="admin-lateral">
+        <Link href="/admin" className="admin-marque" title={`${site.nom} · administration`}>
+          <LogoRegistre taille={30} />
+          <span>
+            <strong>{site.nom}</strong>
+            <small>Administration</small>
           </span>
-          <Link href="/" className="admin-site">
-            Site public ↗
-          </Link>
-          <BoutonTheme />
-          {admin.mode === "oidc" && (
-            <form action={seDeconnecter}>
-              <button type="submit" className="lien-bouton">
-                Se déconnecter
-              </button>
-            </form>
-          )}
+        </Link>
+        <RechercheAdmin />
+        <NavAdmin />
+        <div className="admin-compte">
+          <p className="admin-utilisateur" title={admin.mode === "oidc" ? admin.nom : undefined}>
+            <span className="admin-pastille" aria-hidden="true">
+              {admin.mode === "oidc" ? admin.nom.trim().charAt(0).toUpperCase() : "?"}
+            </span>
+            <span>{admin.mode === "oidc" ? admin.nom : "Accès provisoire par mot de passe"}</span>
+          </p>
+          <div className="admin-actions">
+            <Link href="/" className="admin-site">
+              Site public ↗
+            </Link>
+            <BoutonTheme />
+            {admin.mode === "oidc" && (
+              <form action={seDeconnecter}>
+                <button type="submit" className="admin-deconnexion">
+                  Se déconnecter
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-      </div>
-      <main id="contenu">{children}</main>
+      </aside>
+      <main id="contenu" className="admin-principal">{children}</main>
     </div>
   );
 }
