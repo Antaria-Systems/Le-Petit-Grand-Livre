@@ -2251,3 +2251,5 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
 .audience-nb { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--brand); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .audience-nb { color: var(--ink); } }
 :root[data-theme="dark"] .audience-nb, :root[data-theme="dark"] .audience-tuile-valeur { color: var(--ink); }
+.audience-barre-rempl.vide { height: 3px; background: var(--line); opacity: 1; }
+.audience { padding-bottom: 24px; }

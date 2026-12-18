@@ -47,7 +47,8 @@ export default async function Audience() {
   const jourCourt = (d: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
 
   return (
-    <div className="audience">
+    <section className="section">
+      <div className="conteneur audience">
       <header className="audience-tete">
         <h1>Audience</h1>
         <p className="discret">
@@ -74,7 +75,7 @@ export default async function Audience() {
               <span className="audience-info">
                 {jourCourt(s.d)} · {s.visiteurs} visiteur{s.visiteurs > 1 ? "s" : ""} · {s.vues} vue{s.vues > 1 ? "s" : ""}
               </span>
-              <span className="audience-barre-rempl" style={{ height: `${(s.visiteurs / max) * 100}%` }} />
+              <span className={`audience-barre-rempl${s.visiteurs ? "" : " vide"}`} style={{ height: s.visiteurs ? `${(s.visiteurs / max) * 100}%` : undefined }} />
             </div>
           ))}
         </div>
@@ -120,6 +121,7 @@ export default async function Audience() {
           <p className="discret petit">Visites sur 30 jours.</p>
         </section>
       </div>
-    </div>
+      </div>
+    </section>
   );
 }
