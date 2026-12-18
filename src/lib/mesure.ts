@@ -64,9 +64,23 @@ export function ignorer(req: Request): boolean {
   return !ua || BOTS.test(ua);
 }
 
+/**
+ * Adresse du visiteur derrière Cloudflare puis Nginx Proxy Manager. Cloudflare met l'IP réelle dans
+ * CF-Connecting-IP ; à défaut, X-Real-IP (NPM) puis le premier élément de X-Forwarded-For.
+ * Elle ne sert qu'à calculer l'empreinte en mémoire, jamais stockée.
+ */
+export function adresseVisiteur(h: Headers): string {
+  const candidats = [h.get("cf-connecting-ip"), h.get("x-real-ip"), (h.get("x-forwarded-for") ?? "").split(",")[0]];
+  for (const c of candidats) {
+    const v = (c ?? "").trim();
+    if (v && v.length <= 45 && /^[0-9a-fA-F:.]+$/.test(v)) return v;
+  }
+  return "?";
+}
+
 export async function enregistrerVue(req: Request, chemin: string, referent: unknown, hoteSite: string) {
   const jour = etatDuJour();
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "?";
+  const ip = adresseVisiteur(req.headers);
   const empreinte = createHash("sha256").update(`${sel}|${ip}|${req.headers.get("user-agent") ?? ""}`).digest("base64url").slice(0, 22);
   const nouveau = !visiteurs.has(empreinte) && visiteurs.size < MAX_EMPREINTES;
   const clePage = `${empreinte}|${chemin}`;
