@@ -2209,7 +2209,7 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
 .audience { display: grid; gap: 22px; }
 .audience-tete h1 { margin-bottom: 6px; }
 .audience-tete p { margin: 0; max-width: 70ch; }
-.audience-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.audience-tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
 .audience-tuile {
   display: grid; gap: 4px; padding: 20px 22px;
   background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--brand); border-radius: 14px;
@@ -2241,7 +2241,8 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
 .audience-barre:nth-child(-n+4) .audience-info { left: 0; translate: 0 0; }
 .audience-barre:nth-last-child(-n+4) .audience-info { left: auto; right: 0; translate: 0 0; }
 .audience-axe { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 0.8125rem; color: var(--ink-2); }
-.audience-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
+.audience-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 22px; }
+.audience-colonnes > * { min-width: 0; }
 .audience-liste { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .audience-liste li {
   position: relative; display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; border-radius: 8px; overflow: hidden;
@@ -2251,5 +2252,6 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
 .audience-nb { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--brand); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .audience-nb { color: var(--ink); } }
 :root[data-theme="dark"] .audience-nb, :root[data-theme="dark"] .audience-tuile-valeur { color: var(--ink); }
-.audience-barre-rempl.vide { height: 3px; background: var(--line); opacity: 1; }
-.audience { padding-bottom: 24px; }
+.audience-barre-rempl.audience-zero { height: 3px; min-height: 0; background: var(--line); opacity: 1; }
+.audience { padding-bottom: 24px; grid-template-columns: minmax(0, 1fr); }
+.audience > * { min-width: 0; }

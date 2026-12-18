@@ -75,7 +75,7 @@ export default async function Audience() {
               <span className="audience-info">
                 {jourCourt(s.d)} · {s.visiteurs} visiteur{s.visiteurs > 1 ? "s" : ""} · {s.vues} vue{s.vues > 1 ? "s" : ""}
               </span>
-              <span className={`audience-barre-rempl${s.visiteurs ? "" : " vide"}`} style={{ height: s.visiteurs ? `${(s.visiteurs / max) * 100}%` : undefined }} />
+              <span className={`audience-barre-rempl${s.visiteurs ? "" : " audience-zero"}`} style={{ height: s.visiteurs ? `${(s.visiteurs / max) * 100}%` : undefined }} />
             </div>
           ))}
         </div>
