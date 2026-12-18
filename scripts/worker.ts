@@ -14,6 +14,7 @@
 import "dotenv/config";
 import { writeFile } from "node:fs/promises";
 import { purgerOriginaux } from "../src/lib/conservation";
+import { purgerStatistiques } from "../src/lib/mesure";
 import { db } from "../src/lib/db";
 import { traiterEnvoisProgrammes } from "../src/lib/envoi-demande";
 import { importerDepartement } from "../src/lib/imports";
@@ -126,6 +127,7 @@ async function purgeQuotidienne() {
   if (Date.now() - dernierePurge < 24 * 3600_000) return;
   dernierePurge = Date.now();
   await purgerOriginaux().catch((e) => console.error("[conservation]", e instanceof Error ? e.message : e));
+  await purgerStatistiques().catch((e) => console.error("[statistiques]", e instanceof Error ? e.message : e));
 }
 
 /* ───────────── Documents ───────────── */

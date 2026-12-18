@@ -460,3 +460,27 @@ model AvisMairie {
 
   @@unique([accesId, documentId])
 }
+
+// Mesure d'audience anonyme (sans cookie, sans adresse IP ni identifiant conservés) : uniquement des compteurs agrégés par jour.
+model StatJour {
+  jour      DateTime @id @db.Date
+  vues      Int      @default(0)
+  visiteurs Int      @default(0)
+}
+
+model StatPage {
+  jour      DateTime @db.Date
+  chemin    String
+  vues      Int      @default(0)
+  visiteurs Int      @default(0)
+
+  @@id([jour, chemin])
+}
+
+model StatSource {
+  jour    DateTime @db.Date
+  source  String
+  visites Int      @default(0)
+
+  @@id([jour, source])
+}

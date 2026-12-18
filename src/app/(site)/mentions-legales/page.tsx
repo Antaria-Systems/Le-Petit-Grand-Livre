@@ -145,7 +145,14 @@ export default function MentionsLegales() {
 
             <h2 id="cookies">Cookies</h2>
             <p>
-              Aucun cookie ni traceur n&apos;est déposé pour les visiteurs, et aucun outil de mesure d&apos;audience n&apos;est utilisé.
+              Aucun cookie ni traceur n&apos;est déposé pour les visiteurs. Nous mesurons simplement la fréquentation du site, sans cookie
+              et sans consentement&nbsp;: à chaque page vue, seuls le chemin de la page et le site d&apos;origine du lien sont comptabilisés
+              dans des compteurs quotidiens. Aucune adresse IP ni aucun identifiant n&apos;est enregistré, rien n&apos;est partagé avec un
+              tiers ni croisé avec d&apos;autres données, et ces compteurs sont supprimés après treize mois. Pour distinguer les visiteurs au
+              sein d&apos;une même journée, une empreinte aléatoire éphémère est gardée en mémoire du serveur uniquement&nbsp;; elle disparaît
+              chaque jour et n&apos;est jamais écrite. Si votre navigateur envoie le signal «&nbsp;Ne pas me suivre&nbsp;» (DNT) ou «&nbsp;Global
+              Privacy Control&nbsp;», aucune visite n&apos;est comptée. Cette mesure d&apos;audience, strictement anonyme, est exemptée de
+              consentement par la CNIL.
               L&apos;espace d&apos;administration utilise des cookies de session strictement nécessaires à la connexion, et votre choix de
               thème (clair ou sombre) est conservé dans votre navigateur&nbsp;; ces traceurs sont exemptés de consentement (article 82 de la
               loi Informatique et Libertés).
