@@ -37,74 +37,89 @@ export default async function Audience() {
   const aujourdhui = serie[serie.length - 1];
   const sept = serie.slice(-7);
 
-  return (
-    <>
-      <h1>Audience</h1>
-      <p className="discret">
-        Mesure anonyme, sans cookie : seuls des compteurs par jour sont conservés (13 mois). « Visiteurs » = visiteurs distincts dans la journée ; une personne qui revient
-        un autre jour est recomptée, et les visiteurs avec « Ne pas me suivre » ne sont pas comptés.
-      </p>
+  const maxPage = Math.max(1, ...pages.map((p) => p._sum.vues ?? 0));
+  const maxSource = Math.max(1, ...sources.map((s) => s._sum.visites ?? 0));
+  const tuiles = [
+    { t: "Aujourd'hui", v: aujourdhui.visiteurs, p: aujourdhui.vues },
+    { t: "7 derniers jours", v: somme(sept, "visiteurs"), p: somme(sept, "vues") },
+    { t: "30 derniers jours", v: somme(serie, "visiteurs"), p: somme(serie, "vues") },
+  ];
+  const jourCourt = (d: Date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
 
-      <div className="admin-grille">
-        {[
-          { t: "Aujourd'hui", v: aujourdhui.visiteurs, p: aujourdhui.vues },
-          { t: "7 derniers jours", v: somme(sept, "visiteurs"), p: somme(sept, "vues") },
-          { t: "30 derniers jours", v: somme(serie, "visiteurs"), p: somme(serie, "vues") },
-        ].map((c) => (
-          <div key={c.t} className="carte">
-            <h2 className="titre-carte">{c.t}</h2>
-            <p style={{ fontSize: "2rem", fontWeight: 800, margin: 0 }}>{formatEntier(c.v)}</p>
-            <p className="discret petit">visiteurs · {formatEntier(c.p)} pages vues</p>
+  return (
+    <div className="audience">
+      <header className="audience-tete">
+        <h1>Audience</h1>
+        <p className="discret">
+          Mesure anonyme, sans cookie : seuls des compteurs par jour sont conservés (13 mois). Un visiteur est compté une fois par jour ; celui qui revient le
+          lendemain est recompté, et les navigateurs avec « Ne pas me suivre » ne sont pas mesurés.
+        </p>
+      </header>
+
+      <div className="audience-tuiles">
+        {tuiles.map((c) => (
+          <div key={c.t} className="audience-tuile">
+            <span className="audience-tuile-titre">{c.t}</span>
+            <strong className="audience-tuile-valeur">{formatEntier(c.v)}</strong>
+            <span className="audience-tuile-detail">visiteurs · {formatEntier(c.p)} pages vues</span>
           </div>
         ))}
       </div>
 
-      <div className="carte">
-        <h2 className="titre-carte">Visiteurs par jour (30 jours)</h2>
-        <div role="img" aria-label="Visiteurs par jour" style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 140 }}>
+      <section className="audience-bloc">
+        <h2>Visiteurs par jour</h2>
+        <div className="audience-graphe" role="img" aria-label="Visiteurs par jour sur 30 jours">
           {serie.map((s) => (
-            <div key={s.d.toISOString()} title={`${formatDateCourte(s.d)} : ${s.visiteurs} visiteurs, ${s.vues} pages vues`} style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", height: "100%" }}>
-              <div style={{ height: `${(s.visiteurs / max) * 100}%`, minHeight: s.visiteurs ? 2 : 0, background: "var(--bleu, #1b3d8f)", borderRadius: "3px 3px 0 0" }} />
+            <div key={s.d.toISOString()} className="audience-barre" tabIndex={0}>
+              <span className="audience-info">
+                {jourCourt(s.d)} · {s.visiteurs} visiteur{s.visiteurs > 1 ? "s" : ""} · {s.vues} vue{s.vues > 1 ? "s" : ""}
+              </span>
+              <span className="audience-barre-rempl" style={{ height: `${(s.visiteurs / max) * 100}%` }} />
             </div>
           ))}
         </div>
-        <p className="discret petit">Du {formatDateCourte(serie[0].d)} au {formatDateCourte(serie[serie.length - 1].d)} · maximum {formatEntier(max)} visiteurs par jour</p>
-      </div>
+        <div className="audience-axe">
+          <span>{jourCourt(serie[0].d)}</span>
+          <span>maximum : {formatEntier(max)} visiteur{max > 1 ? "s" : ""} par jour</span>
+          <span>{jourCourt(serie[serie.length - 1].d)}</span>
+        </div>
+      </section>
 
-      <div className="admin-grille">
-        <div className="carte tableau-defilant">
-          <h2 className="titre-carte">Pages les plus vues</h2>
-          <table>
-            <thead><tr><th>Page</th><th className="nombre">Vues</th><th className="nombre">Visiteurs*</th></tr></thead>
-            <tbody>
+      <div className="audience-colonnes">
+        <section className="audience-bloc">
+          <h2>Pages les plus vues</h2>
+          {pages.length === 0 ? (
+            <p className="discret">Pas encore de données.</p>
+          ) : (
+            <ol className="audience-liste">
               {pages.map((p) => (
-                <tr key={p.chemin}>
-                  <td>{NOMS[p.chemin] ?? p.chemin}</td>
-                  <td className="nombre">{formatEntier(p._sum.vues ?? 0)}</td>
-                  <td className="nombre">{formatEntier(p._sum.visiteurs ?? 0)}</td>
-                </tr>
+                <li key={p.chemin} style={{ "--part": `${((p._sum.vues ?? 0) / maxPage) * 100}%` } as React.CSSProperties}>
+                  <span className="audience-nom">{NOMS[p.chemin] ?? p.chemin}</span>
+                  <span className="audience-nb">{formatEntier(p._sum.vues ?? 0)}</span>
+                </li>
               ))}
-              {pages.length === 0 && <tr><td colSpan={3} className="discret">Pas encore de données.</td></tr>}
-            </tbody>
-          </table>
-          <p className="discret petit">* somme des visiteurs distincts par jour et par page.</p>
-        </div>
-        <div className="carte tableau-defilant">
-          <h2 className="titre-carte">D&apos;où viennent les visiteurs</h2>
-          <table>
-            <thead><tr><th>Source</th><th className="nombre">Visites</th></tr></thead>
-            <tbody>
+            </ol>
+          )}
+          <p className="discret petit">Pages vues sur 30 jours.</p>
+        </section>
+
+        <section className="audience-bloc">
+          <h2>D&apos;où viennent les visiteurs</h2>
+          {sources.length === 0 ? (
+            <p className="discret">Pas encore de données.</p>
+          ) : (
+            <ol className="audience-liste">
               {sources.map((s) => (
-                <tr key={s.source}>
-                  <td>{s.source === "direct" ? "Accès direct (ou sans référent)" : s.source}</td>
-                  <td className="nombre">{formatEntier(s._sum.visites ?? 0)}</td>
-                </tr>
+                <li key={s.source} style={{ "--part": `${((s._sum.visites ?? 0) / maxSource) * 100}%` } as React.CSSProperties}>
+                  <span className="audience-nom">{s.source === "direct" ? "Accès direct ou sans référent" : s.source}</span>
+                  <span className="audience-nb">{formatEntier(s._sum.visites ?? 0)}</span>
+                </li>
               ))}
-              {sources.length === 0 && <tr><td colSpan={2} className="discret">Pas encore de données.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+            </ol>
+          )}
+          <p className="discret petit">Visites sur 30 jours.</p>
+        </section>
       </div>
-    </>
+    </div>
   );
 }
