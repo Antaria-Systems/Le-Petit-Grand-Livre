@@ -20,41 +20,41 @@ model Region {
 }
 
 model Departement {
-  code       String    @id
-  nom        String
-  regionCode String
-  region     Region    @relation(fields: [regionCode], references: [code])
+  code         String    @id
+  nom          String
+  regionCode   String
+  region       Region    @relation(fields: [regionCode], references: [code])
   // Département couvert par la plateforme (communes importées, demandes envoyées)
-  actif      Boolean   @default(false)
+  actif        Boolean   @default(false)
   // Cadre de la carte du département (« 0 0 largeur hauteur »), dans lequel sont tracées les communes
   carteViewBox String?
-  communes   Commune[]
+  communes     Commune[]
 
   @@index([regionCode])
 }
 
 model Commune {
-  code            String      @id // code INSEE
-  nom             String
+  code             String      @id // code INSEE
+  nom              String
   // nom normalisé (minuscules, sans accents ni tirets) pour la recherche
-  nomRecherche    String
-  slug            String      @unique // ex. "lavalette-11199" (plusieurs Lavalette en France)
-  departementCode String
-  departement     Departement @relation(fields: [departementCode], references: [code])
-  population      Int? // population municipale (Insee, geo.api.gouv.fr)
+  nomRecherche     String
+  slug             String      @unique // ex. "lavalette-11199" (plusieurs Lavalette en France)
+  departementCode  String
+  departement      Departement @relation(fields: [departementCode], references: [code])
+  population       Int? // population municipale (Insee, geo.api.gouv.fr)
   // Population totale (OFGL, dernier exercice) : référence légale du barème des indemnités
   populationTotale Int?
-  codesPostaux    String[]
-  siren           String?
-  epciNom         String?
+  codesPostaux     String[]
+  siren            String?
+  epciNom          String?
   // Strate de population OFGL (0 = moins de 100 hab. … 10 = 100 000 hab. et plus)
-  strate          Int?
+  strate           Int?
   // Contour simplifié (chemin SVG) dans le cadre de la carte du département
-  cheminCarte     String?
+  cheminCarte      String?
 
   // Saisis dans l'administration
-  presentation    String? // texte public affiché sur la fiche (contexte, précisions)
-  notesInternes   String? // jamais publié
+  presentation  String? // texte public affiché sur la fiche (contexte, précisions)
+  notesInternes String? // jamais publié
 
   // Contact de la mairie (Annuaire de l'administration, service-public.fr)
   mairieEmail     String?
@@ -62,12 +62,13 @@ model Commune {
   mairieAdresse   String?
   mairieSite      String?
 
-  agregats   AgregatFinancier[]
-  indemnites IndemniteFonction[]
-  frais      FraisFonction[]
-  operations Operation[]
-  documents  Document[]
-  demandes   Demande[]
+  agregats    AgregatFinancier[]
+  indemnites  IndemniteFonction[]
+  frais       FraisFonction[]
+  operations  Operation[]
+  documents   Document[]
+  demandes    Demande[]
+  accesMairie AccesMairie[]
 
   majLe DateTime @updatedAt
 
@@ -79,14 +80,14 @@ model Commune {
 
 // Un agrégat comptable OFGL pour une commune, un exercice et un type de budget.
 model AgregatFinancier {
-  id           Int     @id @default(autoincrement())
-  communeCode  String
-  commune      Commune @relation(fields: [communeCode], references: [code], onDelete: Cascade)
-  exercice     Int
-  agregat      String
-  typeBudget   String // "Budget principal" | "Budget annexe"
-  montant      Float
-  parHabitant  Float?
+  id          Int     @id @default(autoincrement())
+  communeCode String
+  commune     Commune @relation(fields: [communeCode], references: [code], onDelete: Cascade)
+  exercice    Int
+  agregat     String
+  typeBudget  String // "Budget principal" | "Budget annexe"
+  montant     Float
+  parHabitant Float?
 
   @@unique([communeCode, exercice, agregat, typeBudget])
   @@index([communeCode, exercice])
@@ -94,13 +95,13 @@ model AgregatFinancier {
 
 // Médiane nationale par strate de population, pour comparer une commune à ses pairs.
 model ReferenceStrate {
-  id                Int    @id @default(autoincrement())
-  exercice          Int
-  strate            Int
-  agregat           String
+  id                 Int    @id @default(autoincrement())
+  exercice           Int
+  strate             Int
+  agregat            String
   medianeParHabitant Float
   moyenneParHabitant Float
-  nbCommunes        Int
+  nbCommunes         Int
 
   @@unique([exercice, strate, agregat])
 }
@@ -109,15 +110,15 @@ model ReferenceStrate {
 
 // Indemnités des élus, publiées PAR FONCTION uniquement (jamais nominatives).
 model IndemniteFonction {
-  id               Int       @id @default(autoincrement())
-  communeCode      String
-  commune          Commune   @relation(fields: [communeCode], references: [code], onDelete: Cascade)
-  annee            Int
-  fonction         String // "Maire", "1er adjoint", "Conseiller délégué"…
-  ordre            Int       @default(0) // tri d'affichage
-  montantBrutAnnuel Decimal  @db.Decimal(12, 2)
-  documentId       String?
-  document         Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  id                Int       @id @default(autoincrement())
+  communeCode       String
+  commune           Commune   @relation(fields: [communeCode], references: [code], onDelete: Cascade)
+  annee             Int
+  fonction          String // "Maire", "1er adjoint", "Conseiller délégué"…
+  ordre             Int       @default(0) // tri d'affichage
+  montantBrutAnnuel Decimal   @db.Decimal(12, 2)
+  documentId        String?
+  document          Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
 
   @@index([communeCode, annee])
 }
@@ -171,84 +172,85 @@ enum StatutOperation {
 // ───────────────────────────── Documents & occultation ─────────────────────────────
 
 model Document {
-  id          String            @id @default(cuid())
-  communeCode String
-  commune     Commune           @relation(fields: [communeCode], references: [code], onDelete: Cascade)
-  titre       String
-  categorie   CategorieDocument
-  annee       Int?
-  dateDocument DateTime?        @db.Date
-  statut      StatutDocument    @default(RECU)
+  id           String            @id @default(cuid())
+  communeCode  String
+  commune      Commune           @relation(fields: [communeCode], references: [code], onDelete: Cascade)
+  titre        String
+  categorie    CategorieDocument
+  annee        Int?
+  dateDocument DateTime?         @db.Date
+  statut       StatutDocument    @default(RECU)
 
   // Fichier original NON occulté : chiffré (AES-256-GCM), hors du stockage public.
-  nomOriginal      String
-  cheminChiffre    String
-  sha256Original   String
-  typeMime         String
-  nbPages          Int?
+  nomOriginal    String
+  cheminChiffre  String
+  sha256Original String
+  typeMime       String
+  nbPages        Int?
 
   // Version occultée, rendue en images puis réassemblée en PDF (aucun texte caché).
-  cheminPublic     String?
-  sha256Public     String?
+  cheminPublic String?
+  sha256Public String?
 
   // Informations relevées sur le document (affichées sur la fiche commune)
   entreprise  String?
   objet       String?
-  montantHT   Decimal?          @db.Decimal(14, 2)
+  montantHT   Decimal?   @db.Decimal(14, 2)
   // Facture : montant payé (net à payer) · devis / bon de commande / délibération : montant total
-  montantTTC  Decimal?          @db.Decimal(14, 2)
+  montantTTC  Decimal?   @db.Decimal(14, 2)
   // Second exemplaire d'un document déjà présent : exclu des totaux
-  copie       Boolean           @default(false)
+  copie       Boolean    @default(false)
   operationId Int?
-  operation   Operation?        @relation(fields: [operationId], references: [id], onDelete: SetNull)
+  operation   Operation? @relation(fields: [operationId], references: [id], onDelete: SetNull)
 
-  demandeId   String?
-  demande     Demande?          @relation(fields: [demandeId], references: [id], onDelete: SetNull)
-  messageId   String?
-  message     Message?          @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  demandeId String?
+  demande   Demande? @relation(fields: [demandeId], references: [id], onDelete: SetNull)
+  messageId String?
+  message   Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
 
-  notes       String?
+  notes                  String?
   // Lot d'import (nom du dossier ou de l'archive d'origine)
-  lot         String?
+  lot                    String?
   // Travail en attente pour le worker, et dernière erreur éventuelle
-  travail     TravailDocument?
-  erreur      String?
+  travail                TravailDocument?
+  erreur                 String?
   // « Terminer » dans l'éditeur : publier dès que la version occultée est générée
-  publierApresGeneration Boolean @default(false)
+  publierApresGeneration Boolean             @default(false)
   // Incrémenté à chaque modification qui rend la version publique obsolète (zones, statut) :
   // le worker ne publie que si la révision n'a pas changé pendant la génération.
-  revision    Int               @default(0)
+  revision               Int                 @default(0)
   // Échecs successifs du worker sur ce document (au-delà de 3 : abandon, erreur affichée)
-  tentatives  Int               @default(0)
-  pages       PageDocument[]
-  zones       ZoneOccultation[]
-  indemnites  IndemniteFonction[]
-  frais       FraisFonction[]
+  tentatives             Int                 @default(0)
+  pages                  PageDocument[]
+  zones                  ZoneOccultation[]
+  indemnites             IndemniteFonction[]
+  frais                  FraisFonction[]
 
-  recuLe      DateTime          @default(now())
-  publieLe    DateTime?
-  majLe       DateTime          @updatedAt
+  recuLe     DateTime     @default(now())
+  publieLe   DateTime?
+  majLe      DateTime     @updatedAt
+  avisMairie AvisMairie[]
 
+  @@unique([communeCode, sha256Original])
   @@index([communeCode, statut])
   @@index([travail])
   @@index([demandeId])
   @@index([operationId])
-  @@unique([communeCode, sha256Original])
 }
 
 enum TravailDocument {
-  ANALYSER  // rendu des pages + OCR + détection automatique des zones
-  GENERER   // application des zones validées + PDF public
+  ANALYSER // rendu des pages + OCR + détection automatique des zones
+  GENERER // application des zones validées + PDF public
 }
 
 // Aperçu d'une page (image non occultée, CHIFFRÉE) pour l'interface de validation.
 model PageDocument {
-  id         Int      @id @default(autoincrement())
-  documentId String
-  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  numero     Int // à partir de 1
-  largeur    Int // pixels de l'aperçu
-  hauteur    Int
+  id            Int      @id @default(autoincrement())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  numero        Int // à partir de 1
+  largeur       Int // pixels de l'aperçu
+  hauteur       Int
   cheminChiffre String
 
   @@unique([documentId, numero])
@@ -270,20 +272,20 @@ enum CategorieDocument {
 }
 
 enum StatutDocument {
-  RECU            // original chiffré, pas encore analysé
-  EN_ANALYSE      // traitement en cours par le worker
-  A_VERIFIER      // zones détectées automatiquement, en attente de validation
-  OCCULTE         // occultation validée, version publique générée
-  PUBLIE          // visible sur la plateforme
-  NON_PUBLIABLE   // conservé mais jamais publié
+  RECU // original chiffré, pas encore analysé
+  EN_ANALYSE // traitement en cours par le worker
+  A_VERIFIER // zones détectées automatiquement, en attente de validation
+  OCCULTE // occultation validée, version publique générée
+  PUBLIE // visible sur la plateforme
+  NON_PUBLIABLE // conservé mais jamais publié
 }
 
 // Zone à masquer, en coordonnées relatives à la page (0 → 1).
 // Le texte détecté n'est jamais stocké : seulement son type.
 model ZoneOccultation {
-  id         String          @id @default(cuid())
+  id         String           @id @default(cuid())
   documentId String
-  document   Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  document   Document         @relation(fields: [documentId], references: [id], onDelete: Cascade)
   page       Int
   x          Float
   y          Float
@@ -291,20 +293,20 @@ model ZoneOccultation {
   hauteur    Float
   motif      MotifOccultation
   source     SourceZone
-  validee    Boolean         @default(false)
-  creeeLe    DateTime        @default(now())
+  validee    Boolean          @default(false)
+  creeeLe    DateTime         @default(now())
 
   @@index([documentId, page])
 }
 
 // Motifs alignés sur les secrets protégés de l'article L.311-6 du CRPA.
 enum MotifOccultation {
-  DONNEES_BANCAIRES   // IBAN, RIB, BIC
-  COORDONNEES_PERSO   // adresse, téléphone, mail personnels
+  DONNEES_BANCAIRES // IBAN, RIB, BIC
+  COORDONNEES_PERSO // adresse, téléphone, mail personnels
   SIGNATURE
-  VIE_PRIVEE          // L.311-6 1°
+  VIE_PRIVEE // L.311-6 1°
   APPRECIATION_PERSONNE // L.311-6 2°
-  SECRET_AFFAIRES     // L.311-6 1° (secret des affaires)
+  SECRET_AFFAIRES // L.311-6 1° (secret des affaires)
   AUTRE
 }
 
@@ -316,14 +318,14 @@ enum SourceZone {
 // ───────────────────────────── Demandes CRPA ─────────────────────────────
 
 model Demande {
-  id            String        @id @default(cuid())
-  communeCode   String
-  commune       Commune       @relation(fields: [communeCode], references: [code], onDelete: Cascade)
-  annee         Int // année de campagne (une demande groupée par commune et par an)
-  objet         String
-  corps         String
-  destinataire  String
-  statut        StatutDemande @default(BROUILLON)
+  id           String        @id @default(cuid())
+  communeCode  String
+  commune      Commune       @relation(fields: [communeCode], references: [code], onDelete: Cascade)
+  annee        Int // année de campagne (une demande groupée par commune et par an)
+  objet        String
+  corps        String
+  destinataire String
+  statut       StatutDemande @default(BROUILLON)
 
   // Envoi programmé (le worker envoie le brouillon à cette date) et dernière erreur d'envoi
   envoiProgrammeLe DateTime?
@@ -333,19 +335,19 @@ model Demande {
   // Tant qu'elle est posée, aucun autre envoi n'est possible ; elle n'est levée qu'en cas d'échec SMTP.
   envoiEnCoursLe   DateTime?
 
-  envoyeeLe     DateTime?
+  envoyeeLe         DateTime?
   // Silence d'un mois = refus implicite (R.311-13)
-  echeanceReponse DateTime?
-  relanceeLe    DateTime?
+  echeanceReponse   DateTime?
+  relanceeLe        DateTime?
   // Saisine de la CADA possible dans les deux mois suivant le refus (R.343-1)
   limiteSaisineCada DateTime?
-  cadaSaisieLe  DateTime?
-  numeroCada    String?
-  avisCadaLe    DateTime?
-  avisCada      String? // « favorable », « défavorable », « sans objet »…
-  reponseLe     DateTime? // première réponse de l'administration
-  clotureLe     DateTime?
-  notes         String? // notes internes
+  cadaSaisieLe      DateTime?
+  numeroCada        String?
+  avisCadaLe        DateTime?
+  avisCada          String? // « favorable », « défavorable », « sans objet »…
+  reponseLe         DateTime? // première réponse de l'administration
+  clotureLe         DateTime?
+  notes             String? // notes internes
 
   messages  Message[]
   documents Document[]
@@ -371,17 +373,17 @@ enum StatutDemande {
 }
 
 model Message {
-  id         String     @id @default(cuid())
-  demandeId  String
-  demande    Demande    @relation(fields: [demandeId], references: [id], onDelete: Cascade)
-  sens       SensMessage
-  de         String
-  a          String
-  sujet      String
-  corps      String
-  date       DateTime
-  messageIdEmail String? @unique // en-tête Message-ID, pour rattacher les réponses
-  documents  Document[]
+  id             String      @id @default(cuid())
+  demandeId      String
+  demande        Demande     @relation(fields: [demandeId], references: [id], onDelete: Cascade)
+  sens           SensMessage
+  de             String
+  a              String
+  sujet          String
+  corps          String
+  date           DateTime
+  messageIdEmail String?     @unique // en-tête Message-ID, pour rattacher les réponses
+  documents      Document[]
 
   @@index([demandeId, date])
 }
@@ -421,4 +423,40 @@ model Etat {
   cle    String   @id
   valeur String
   majLe  DateTime @updatedAt
+}
+
+// Espace de validation : la mairie consulte les versions occultées (hors ligne) et dit lesquelles peuvent être publiées.
+model AccesMairie {
+  id               String       @id
+  communeCode      String
+  commune          Commune      @relation(fields: [communeCode], references: [code], onDelete: Cascade)
+  hashMdp          String
+  creeLe           DateTime     @default(now())
+  expireLe         DateTime
+  revoqueLe        DateTime?
+  echecs           Int          @default(0)
+  bloqueJusqua     DateTime?
+  derniereVisiteLe DateTime?
+  commentaire      String?
+  avis             AvisMairie[]
+
+  @@index([communeCode])
+}
+
+enum DecisionMairie {
+  VALIDE
+  REFUSE
+}
+
+model AvisMairie {
+  id          String         @id
+  accesId     String
+  acces       AccesMairie    @relation(fields: [accesId], references: [id], onDelete: Cascade)
+  documentId  String
+  document    Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  decision    DecisionMairie
+  commentaire String?
+  majLe       DateTime       @updatedAt
+
+  @@unique([accesId, documentId])
 }

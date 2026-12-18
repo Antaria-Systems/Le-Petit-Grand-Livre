@@ -14,6 +14,7 @@ import { courrierDemande, delais, formatJourParis, jourParis, objetDemande, PIEC
 import { EnvoiDejaEnCours, EnvoiIncertain, envoyerDemandeMaintenant, messageErreurEnvoi } from "@/lib/envoi-demande";
 import { depuisHeureParis, formatDateHeure, formatDateHeureCourte } from "@/lib/heure";
 import { expediteur, transporteur } from "@/lib/mail";
+import { creerAcces, DUREE_ACCES_JOURS } from "@/lib/espace-mairie";
 import { lireMontant } from "@/lib/montant";
 import { normaliser } from "@/lib/texte";
 
@@ -577,3 +578,28 @@ export const programmerDemandesLot = action(async (f) => {
   refresh();
   return { ok: `${envoyables.length} envoi${envoyables.length > 1 ? "s" : ""} programmé${envoyables.length > 1 ? "s" : ""} du ${formatDateHeure(debut)} au ${formatDateHeure(fin)} (heure de Paris).` };
 });
+
+/** Crée (ou remplace) l'accès de la mairie à l'espace de validation ; le code n'est affiché qu'ici, une seule fois. */
+export async function creerAccesMairie(_e: Etat, f: FormData): Promise<Etat> {
+  try {
+    await exigerAdmin();
+    const code = z.string().regex(/^\d[0-9AB]\d{3}$/).parse(f.get("code"));
+    const { motDePasse } = await creerAcces(code);
+    return { ok: `Code d'accès : ${motDePasse} (valable ${DUREE_ACCES_JOURS} jours, affiché une seule fois ; l'ancien code ne fonctionne plus).` };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { erreur: erreurDe(e) };
+  }
+}
+
+export async function revoquerAccesMairie(_e: Etat, f: FormData): Promise<Etat> {
+  try {
+    await exigerAdmin();
+    const code = z.string().regex(/^\d[0-9AB]\d{3}$/).parse(f.get("code"));
+    const n = await db.accesMairie.updateMany({ where: { communeCode: code, revoqueLe: null }, data: { revoqueLe: new Date() } });
+    return { ok: n.count ? "Accès révoqué." : "Aucun accès actif." };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { erreur: erreurDe(e) };
+  }
+}

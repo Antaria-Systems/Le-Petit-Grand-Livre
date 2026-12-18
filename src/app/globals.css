@@ -2195,3 +2195,12 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
   .type-doc,
   .carte-situation { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* ───────────── Espace de validation par la mairie ───────────── */
+.liste-validation { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.liste-validation .carte { padding: 16px 20px; }
+.validation-tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 10px; }
+.validation-tete > a { font-weight: 700; }
+.validation-form { display: grid; gap: 10px; }
+.validation-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+.formulaire-mairie { display: grid; gap: 14px; margin-top: 12px; }

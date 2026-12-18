@@ -20,6 +20,7 @@ import {
   supprimerFrais,
   supprimerIndemnite,
 } from "@/app/admin/actions";
+import { creerAccesMairie, revoquerAccesMairie } from "@/app/admin/actions";
 import { FormulaireAction } from "@/components/admin/FormulaireAction";
 import { OngletActifVisible } from "@/components/admin/OngletActifVisible";
 import { site } from "@/lib/config";
@@ -67,6 +68,11 @@ export default async function AdminCommune({ params, searchParams }: Props) {
   const commune = await db.commune.findUnique({ where: { code }, include: { departement: { include: { region: true } } } });
   if (!commune) notFound();
 
+  const accesMairie = await db.accesMairie.findFirst({
+    where: { communeCode: code, revoqueLe: null, expireLe: { gt: new Date() } },
+    orderBy: { creeLe: "desc" },
+    include: { avis: { select: { decision: true } } },
+  });
   const [documents, chantiers, indemnites, frais, demandes] = await Promise.all([
     db.document.findMany({
       where: { communeCode: code },
@@ -123,6 +129,36 @@ export default async function AdminCommune({ params, searchParams }: Props) {
 
         {/* ─────────────── Informations ─────────────── */}
         {onglet === "infos" && (
+          <>
+          <div className="admin-grille">
+            <FormulaireAction action={creerAccesMairie} className="carte">
+              <h2 className="titre-carte">Espace de validation de la mairie</h2>
+              <p className="discret petit">
+                Lien : <code>{site.url}/verification/{code}</code>. La mairie y relit les versions occultées (hors ligne) et valide ou refuse chaque document avec un code d&apos;accès.
+              </p>
+              {accesMairie ? (
+                <p className="petit">
+                  Accès actif jusqu&apos;au {formatDateCourte(accesMairie.expireLe)}
+                  {accesMairie.derniereVisiteLe ? ` · dernière visite le ${formatDateCourte(accesMairie.derniereVisiteLe)}` : " · jamais utilisé"} · {accesMairie.avis.filter((a) => a.decision === "VALIDE").length} validé(s),{" "}
+                  {accesMairie.avis.filter((a) => a.decision === "REFUSE").length} refusé(s)
+                  {accesMairie.commentaire ? <><br />Message de la mairie : « {accesMairie.commentaire} »</> : null}
+                </p>
+              ) : (
+                <p className="petit discret">Aucun accès actif.</p>
+              )}
+              <input type="hidden" name="code" value={code} />
+              <button type="submit" className="bouton bouton-principal" data-confirmation="Générer un nouveau code ? L'ancien ne fonctionnera plus.">
+                {accesMairie ? "Générer un nouveau code" : "Générer un code d'accès"}
+              </button>
+            </FormulaireAction>
+            {accesMairie && (
+              <FormulaireAction action={revoquerAccesMairie} className="carte">
+                <input type="hidden" name="code" value={code} />
+                <h2 className="titre-carte">Révoquer l&apos;accès</h2>
+                <button type="submit" className="bouton" data-confirmation="Révoquer l'accès de la mairie ?">Révoquer</button>
+              </FormulaireAction>
+            )}
+          </div>
           <div className="admin-grille">
             <FormulaireAction action={modifierCommune} className="carte">
               <h2 className="titre-carte">Fiche de la commune</h2>
@@ -179,6 +215,7 @@ export default async function AdminCommune({ params, searchParams }: Props) {
               </p>
             </div>
           </div>
+          </>
         )}
 
         {/* ─────────────── Chantiers ─────────────── */}
