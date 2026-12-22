@@ -11,6 +11,7 @@ import { deconnecterGmail, synchroniserMaintenant } from "./actions";
 
 export const dynamic = "force-dynamic";
 const PAGE = 40;
+const initiales = (t: string) => t.replace(/[^\p{L}\s-]/gu, "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((m) => m[0].toUpperCase()).join("") || "✉";
 
 type Fil = {
   threadId: string; dernier: Date; n: number; a_traiter: number; avec_pj: number; commune: string | null; commune_nom: string | null;
@@ -58,39 +59,45 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
         {ok && <p className="badge badge-ok message-formulaire" role="status">{ok}</p>}
         {erreur && <p className="badge badge-alerte message-formulaire" role="alert">{erreur}</p>}
 
-        <div className="carte" style={{ marginBottom: 18 }}>
-          <h2 className="titre-carte">Connexion Gmail (lecture seule)</h2>
-          {!gmailConfigure() ? (
-            <p className="petit">Non configurée : ajoute <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> et <code>GMAIL_TOKEN_KEY</code> dans le fichier <code>.env</code> du serveur, puis redéploie.</p>
-          ) : !connexion ? (
-            <p><a className="bouton bouton-principal" href="/api/admin/gmail/connexion">Connecter Google</a></p>
-          ) : (
-            <>
-              <p className="petit">
-                Connecté en tant que <strong>{connexion.email}</strong>
-                {connexion.derniereSyncLe ? ` · dernière synchronisation ${formatDateHeureCourte(connexion.derniereSyncLe)}` : " · pas encore synchronisé"}.
-                {" "}Seuls les échanges de la plateforme sont copiés (objets « communication de documents administratifs » ou « CRPA », refus de livraison, adresse de contact).
-              </p>
-              {connexion.derniereErreur && <p className="badge badge-alerte">Dernière erreur : {connexion.derniereErreur}</p>}
-              <details className="petit"><summary>Requête de synchronisation</summary><code>{requeteSynchro()}</code></details>
-              <div className="boutons">
-                <FormulaireAction action={synchroniserMaintenant}><button type="submit" className="bouton">Synchroniser maintenant</button></FormulaireAction>
-                <FormulaireAction action={deconnecterGmail}><button type="submit" className="bouton" data-confirmation="Déconnecter Gmail et révoquer l'accès chez Google ?">Déconnecter</button></FormulaireAction>
-              </div>
-            </>
-          )}
-        </div>
+        {!gmailConfigure() ? (
+          <div className="courriels-barre">
+            <span className="point alerte" />
+            <span>Gmail non configuré : ajoutez <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> et <code>GMAIL_TOKEN_KEY</code> dans le <code>.env</code>, puis redéployez.</span>
+          </div>
+        ) : !connexion ? (
+          <div className="courriels-barre">
+            <span className="point alerte" />
+            <span>Gmail n&apos;est pas connecté.</span>
+            <span className="espace"><a className="bouton bouton-principal" href="/api/admin/gmail/connexion">Connecter Google</a></span>
+          </div>
+        ) : (
+          <div className="courriels-barre">
+            <span className={connexion.derniereErreur ? "point alerte" : "point"} />
+            <span>
+              Gmail (lecture seule) · <strong>{connexion.email}</strong>
+              {connexion.derniereSyncLe ? ` · synchronisé ${formatDateHeureCourte(connexion.derniereSyncLe)}` : " · pas encore synchronisé"}
+            </span>
+            <span className="espace">
+              <FormulaireAction action={synchroniserMaintenant}><button type="submit" className="bouton">Synchroniser</button></FormulaireAction>
+              <FormulaireAction action={deconnecterGmail}><button type="submit" className="bouton" data-confirmation="Déconnecter Gmail et révoquer l'accès chez Google ?">Déconnecter</button></FormulaireAction>
+            </span>
+            {connexion.derniereErreur && <span className="badge badge-alerte">Dernière erreur : {connexion.derniereErreur}</span>}
+            <details className="petit"><summary>Requête de synchronisation</summary><code>{requeteSynchro()}</code></details>
+          </div>
+        )}
 
         <nav className="onglets" aria-label="Vue">
           <Link href={lien({ vue: "a-traiter", page: "1" })} aria-current={vue === "a-traiter" ? "page" : undefined}>À traiter <span className="puce-compte">{aTraiter[0]?.n ?? 0}</span></Link>
           <Link href={lien({ vue: "toutes", page: "1" })} aria-current={vue !== "a-traiter" ? "page" : undefined}>Toutes les conversations</Link>
         </nav>
-        <form method="get" className="boutons" style={{ margin: "12px 0" }}>
-          <input type="hidden" name="vue" value={vue} />
-          <input name="q" defaultValue={q} placeholder="Rechercher (objet, expéditeur, texte)" style={{ minWidth: 280 }} />
-          <input name="commune" defaultValue={commune} placeholder="Code INSEE" size={7} />
-          <button className="bouton" type="submit">Filtrer</button>
-        </form>
+        <div className="courriels-outils">
+          <form method="get">
+            <input type="hidden" name="vue" value={vue} />
+            <input name="q" defaultValue={q} placeholder="Rechercher (objet, expéditeur, texte)" style={{ minWidth: 300 }} />
+            <input name="commune" defaultValue={commune} placeholder="Code INSEE" size={8} />
+            <button className="bouton" type="submit">Filtrer</button>
+          </form>
+        </div>
 
         {liste.length === 0 ? (
           <div className="carte"><p style={{ margin: 0 }}>{vue === "a-traiter" ? "Rien à traiter. 🎉" : "Aucune conversation."}</p></div>
@@ -99,18 +106,17 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
             {liste.map((c) => (
               <li key={c.threadId} className={c.a_traiter > 0 ? "conv-ligne non-traite" : "conv-ligne"}>
                 <Link href={`/admin/courriels/${c.id}`} className="conv-lien">
+                  <span className="conv-avatar" aria-hidden="true">{initiales(c.commune_nom ?? nomExpediteur(c.de))}</span>
                   <span className="conv-haut">
-                    <strong className="conv-sujet">{sujetPropre(c.sujet)}</strong>
+                    <strong className="conv-commune">{c.commune_nom ?? nomExpediteur(c.de)}</strong>
                     <span className="conv-date chiffres">{formatDateHeureCourte(new Date(c.dernier))}</span>
                   </span>
-                  <span className="conv-meta petit">
-                    {c.commune_nom && <span className="badge">{c.commune_nom}</span>}
-                    <span>{c.sortant ? "Nous : " : `${nomExpediteur(c.de)} : `}<span className="discret">{c.extrait.replace(/\s+/g, " ").slice(0, 110)}</span></span>
-                  </span>
-                  <span className="conv-pied petit">
-                    <span>{c.n} message{c.n > 1 ? "s" : ""}</span>
-                    {c.avec_pj > 0 && <span>📎 pièces jointes</span>}
+                  <span className="conv-sujet">{sujetPropre(c.sujet)}</span>
+                  <span className="conv-extrait"><b>{c.sortant ? "Nous" : nomExpediteur(c.de)}</b> · {c.extrait.replace(/\s+/g, " ").slice(0, 120)}</span>
+                  <span className="conv-pied">
                     {c.a_traiter > 0 && <span className="badge badge-attente">{c.a_traiter} à traiter</span>}
+                    <span className="pastille">{c.n} message{c.n > 1 ? "s" : ""}</span>
+                    {c.avec_pj > 0 && <span className="pastille">📎 pièces jointes</span>}
                   </span>
                 </Link>
               </li>

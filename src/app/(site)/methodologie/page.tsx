@@ -145,6 +145,10 @@ export default function Methodologie() {
                 CRPA et RGPD). Les délibérations, documents publics (art. L.2121-26 du CGCT), sont reproduites telles quelles, avec
                 le nom des élus.
               </li>
+              <li>
+                Signatures manuscrites&nbsp;: toujours masquées. Noms des élus&nbsp;: le nom du maire reste visible&nbsp;; ceux des
+                autres élus sont masqués sur simple demande de la commune. Les noms de particuliers sont masqués.
+              </li>
             </ul>
 
             <h2 id="occultation">Comment nous occultons</h2>
