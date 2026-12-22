@@ -15,6 +15,7 @@ import "dotenv/config";
 import { writeFile } from "node:fs/promises";
 import { purgerOriginaux } from "../src/lib/conservation";
 import { purgerStatistiques } from "../src/lib/mesure";
+import { purgerCourriels, synchroniserCourriels } from "../src/lib/courriels";
 import { db } from "../src/lib/db";
 import { traiterEnvoisProgrammes } from "../src/lib/envoi-demande";
 import { importerDepartement } from "../src/lib/imports";
@@ -71,6 +72,15 @@ async function signalerAuxMoteurs() {
   }
 }
 
+/* ───────────── Courriels Gmail (lecture seule), toutes les 2 minutes ───────────── */
+
+let derniereSynchroGmail = 0;
+async function synchroGmail() {
+  if (Date.now() - derniereSynchroGmail < 120_000) return;
+  derniereSynchroGmail = Date.now();
+  await synchroniserCourriels().catch((e) => console.error("[gmail]", e instanceof Error ? e.message : e));
+}
+
 /* ───────────── Envois programmés (boucle indépendante) ───────────── */
 
 let envoisEnCours = false;
@@ -79,6 +89,7 @@ async function boucleEnvois() {
   envoisEnCours = true;
   try {
     await traiterEnvoisProgrammes();
+    await synchroGmail();
     await battement("envois");
     await pushSupervision();
     // Sans attendre : une réponse lente des moteurs ne retarde pas les envois.
@@ -127,6 +138,7 @@ async function purgeQuotidienne() {
   if (Date.now() - dernierePurge < 24 * 3600_000) return;
   dernierePurge = Date.now();
   await purgerOriginaux().catch((e) => console.error("[conservation]", e instanceof Error ? e.message : e));
+  await purgerCourriels().catch((e) => console.error("[courriels]", e instanceof Error ? e.message : e));
   await purgerStatistiques().catch((e) => console.error("[statistiques]", e instanceof Error ? e.message : e));
 }
 

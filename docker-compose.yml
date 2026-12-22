@@ -74,6 +74,13 @@ services:
       <<: [*identite, *smtp]
       # Clé des originaux : dépôt (chiffrement) et aperçus de l'éditeur (déchiffrement)
       ORIGINALS_KEY: ${ORIGINALS_KEY}
+      # Connexion Gmail (lecture seule) : client OAuth de la console Google Cloud et clé de chiffrement du jeton
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GMAIL_TOKEN_KEY: ${GMAIL_TOKEN_KEY:-}
+      GMAIL_REQUETE: ${GMAIL_REQUETE:-}
+      GMAIL_ADRESSES: ${GMAIL_ADRESSES:-}
+      GMAIL_DEPUIS: ${GMAIL_DEPUIS:-}
       AUTH_URL: ${AUTH_URL}
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_AUTHENTIK_ID: ${AUTH_AUTHENTIK_ID}
@@ -151,6 +158,13 @@ services:
     environment:
       <<: [*identite, *smtp]
       WORKER_ROLE: envois
+      # Connexion Gmail (lecture seule) : client OAuth de la console Google Cloud et clé de chiffrement du jeton
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GMAIL_TOKEN_KEY: ${GMAIL_TOKEN_KEY:-}
+      GMAIL_REQUETE: ${GMAIL_REQUETE:-}
+      GMAIL_ADRESSES: ${GMAIL_ADRESSES:-}
+      GMAIL_DEPUIS: ${GMAIL_DEPUIS:-}
       # Signalement des pages modifiées aux moteurs de recherche (IndexNow), facultatif
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       # Supervision facultative : moniteur « push » Uptime Kuma appelé chaque minute

@@ -69,6 +69,7 @@ model Commune {
   documents   Document[]
   demandes    Demande[]
   accesMairie AccesMairie[]
+  courriels   Courriel[]
 
   majLe DateTime @updatedAt
 
@@ -483,4 +484,40 @@ model StatSource {
   visites Int      @default(0)
 
   @@id([jour, source])
+}
+
+// Connexion Gmail (lecture seule) : le jeton d'actualisation est chiffré (AES-256-GCM), une seule connexion.
+model ConnexionGmail {
+  id              String    @id @default("principale")
+  email           String
+  jetonChiffre    String
+  portees         String
+  creeLe          DateTime  @default(now())
+  derniereSyncLe  DateTime?
+  derniereErreur  String?
+}
+
+// Courriels de la plateforme synchronisés depuis Gmail (seulement ceux qui correspondent à la requête configurée).
+model Courriel {
+  id          String    @id @default(cuid())
+  gmailId     String    @unique
+  threadId    String
+  de          String
+  a           String
+  cc          String    @default("")
+  sujet       String
+  date        DateTime
+  corps       String
+  libelles    String[]
+  sortant     Boolean   @default(false)
+  pieces      Json      @default("[]")
+  communeCode String?
+  commune     Commune?  @relation(fields: [communeCode], references: [code], onDelete: SetNull)
+  traite      Boolean   @default(false)
+  traiteLe    DateTime?
+  creeLe      DateTime  @default(now())
+
+  @@index([date])
+  @@index([communeCode, date])
+  @@index([threadId])
 }
