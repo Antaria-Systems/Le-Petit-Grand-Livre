@@ -510,6 +510,7 @@ model Courriel {
   corps       String
   libelles    String[]
   sortant     Boolean   @default(false)
+  plateforme  Boolean   @default(false) // concerne les demandes CRPA (adresses de la plateforme, objet, commune reconnue)
   pieces      Json      @default("[]")
   communeCode String?
   commune     Commune?  @relation(fields: [communeCode], references: [code], onDelete: SetNull)

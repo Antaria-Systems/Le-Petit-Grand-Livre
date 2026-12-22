@@ -1,0 +1,1 @@
+ALTER TABLE "Courriel" ADD COLUMN "plateforme" BOOLEAN NOT NULL DEFAULT false;

@@ -16,14 +16,14 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
   const connexion = await db.connexionGmail.findUnique({ where: { id: "principale" }, select: { email: true, derniereSyncLe: true, derniereErreur: true } });
   const n = Math.max(1, Number(page) || 1);
   const where = {
-    ...(vue === "a-traiter" ? { traite: false, sortant: false } : vue === "envoyes" ? { sortant: true } : {}),
+    ...(vue === "a-traiter" ? { traite: false, sortant: false, plateforme: true } : vue === "plateforme" ? { plateforme: true } : vue === "envoyes" ? { sortant: true } : {}),
     ...(commune ? { communeCode: commune } : {}),
     ...(q ? { OR: [{ sujet: { contains: q, mode: "insensitive" as const } }, { de: { contains: q, mode: "insensitive" as const } }, { corps: { contains: q, mode: "insensitive" as const } }] } : {}),
   };
   const [liste, total, aTraiter] = await Promise.all([
     db.courriel.findMany({ where, orderBy: { date: "desc" }, skip: (n - 1) * PAGE, take: PAGE, include: { commune: { select: { nom: true, code: true } } } }),
     db.courriel.count({ where }),
-    db.courriel.count({ where: { traite: false, sortant: false } }),
+    db.courriel.count({ where: { traite: false, sortant: false, plateforme: true } }),
   ]);
   const lien = (extra: Record<string, string>) => `/admin/courriels?${new URLSearchParams({ vue, q, commune, ...extra })}`;
 
@@ -49,7 +49,7 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
               <p className="petit">
                 Connecté en tant que <strong>{connexion.email}</strong>
                 {connexion.derniereSyncLe ? ` · dernière synchronisation ${formatDateHeureCourte(connexion.derniereSyncLe)}` : " · pas encore synchronisé"}.
-                {" "}Seuls les messages correspondant à la requête de la plateforme sont copiés ici.
+                {" "}Toute la boîte est copiée ici (hors brouillons, spam et corbeille) ; « À traiter » et « Plateforme » ne montrent que les échanges de la plateforme.
               </p>
               {connexion.derniereErreur && <p className="badge badge-alerte">Dernière erreur : {connexion.derniereErreur}</p>}
               <details className="petit"><summary>Requête de synchronisation</summary><code>{requeteSynchro()}</code></details>
@@ -63,7 +63,8 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
 
         <nav className="onglets" aria-label="Vue">
           <Link href={lien({ vue: "a-traiter", page: "1" })} aria-current={vue === "a-traiter" ? "page" : undefined}>À traiter <span className="puce-compte">{aTraiter}</span></Link>
-          <Link href={lien({ vue: "tous", page: "1" })} aria-current={vue === "tous" ? "page" : undefined}>Tous</Link>
+          <Link href={lien({ vue: "plateforme", page: "1" })} aria-current={vue === "plateforme" ? "page" : undefined}>Plateforme</Link>
+          <Link href={lien({ vue: "tous", page: "1" })} aria-current={vue === "tous" ? "page" : undefined}>Toute la boîte</Link>
           <Link href={lien({ vue: "envoyes", page: "1" })} aria-current={vue === "envoyes" ? "page" : undefined}>Envoyés</Link>
         </nav>
         <form method="get" className="boutons" style={{ margin: "12px 0" }}>

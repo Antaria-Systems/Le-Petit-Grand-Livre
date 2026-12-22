@@ -139,6 +139,14 @@ export async function listerIds(requete: string, max = 500): Promise<string[]> {
   return ids.slice(0, max);
 }
 
+/** Une page d'identifiants (100 messages, du plus récent au plus ancien) et le jeton de la page suivante. */
+export async function listerPage(requete: string, pageToken?: string): Promise<{ ids: string[]; suivante: string }> {
+  const p = new URLSearchParams({ q: requete, maxResults: "100" });
+  if (pageToken) p.set("pageToken", pageToken);
+  const r = await appel<{ messages?: { id: string }[]; nextPageToken?: string }>(`/messages?${p}`);
+  return { ids: (r.messages ?? []).map((m) => m.id), suivante: r.nextPageToken ?? "" };
+}
+
 const decoder = (d?: string) => (d ? Buffer.from(d, "base64url").toString("utf8") : "");
 
 function enTexte(html: string): string {

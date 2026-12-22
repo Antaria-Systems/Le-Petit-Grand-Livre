@@ -3,7 +3,7 @@
  *   docker compose --profile tools run --rm tools node --import tsx scripts/courriels.ts <commande>
  *
  *   sync                         synchronise les courriels de la plateforme
- *   liste [n] [a-traiter]        derniers courriels copiés en base
+ *   liste [n] [a-traiter|plateforme]        derniers courriels copiés en base
  *   lire <id|gmailId>            texte d'un courriel copié
  *   recherche "<requête Gmail>"  recherche directe dans toute la boîte (rien n'est stocké)
  *   direct <gmailId>             lit un message de la boîte, copié ou non
@@ -23,7 +23,7 @@ const trouver = (x: string) => db.courriel.findFirst({ where: { OR: [{ id: x }, 
 async function main() {
   if (cmd === "sync") console.log(await synchroniserCourriels());
   else if (cmd === "liste") {
-    const l = await db.courriel.findMany({ where: b === "a-traiter" ? { traite: false, sortant: false } : {}, orderBy: { date: "desc" }, take: Number(a) || 30, include: { commune: { select: { nom: true } } } });
+    const l = await db.courriel.findMany({ where: b === "a-traiter" ? { traite: false, sortant: false, plateforme: true } : b === "plateforme" ? { plateforme: true } : {}, orderBy: { date: "desc" }, take: Number(a) || 30, include: { commune: { select: { nom: true } } } });
     for (const c of l) console.log(ligne(c.date, c.sortant ? `→ ${c.a}` : c.de, `${c.commune ? `[${c.commune.nom}] ` : ""}${c.sujet}`, c.gmailId));
   } else if (cmd === "lire" && a) {
     const c = await trouver(a);
@@ -44,6 +44,6 @@ async function main() {
       await writeFile(f, await pieceJointe(gmailId, p.id));
       console.log(f);
     }
-  } else console.log("Commandes : sync | liste [n] [a-traiter] | lire <id> | recherche \"<requête>\" [n] | direct <gmailId> | pj <id> <dossier>");
+  } else console.log("Commandes : sync | liste [n] [a-traiter|plateforme] | lire <id> | recherche \"<requête>\" [n] | direct <gmailId> | pj <id> <dossier>");
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exitCode = 1; }).finally(() => db.$disconnect());

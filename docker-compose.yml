@@ -80,7 +80,6 @@ services:
       GMAIL_TOKEN_KEY: ${GMAIL_TOKEN_KEY:-}
       GMAIL_REQUETE: ${GMAIL_REQUETE:-}
       GMAIL_ADRESSES: ${GMAIL_ADRESSES:-}
-      GMAIL_DEPUIS: ${GMAIL_DEPUIS:-}
       AUTH_URL: ${AUTH_URL}
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_AUTHENTIK_ID: ${AUTH_AUTHENTIK_ID}
@@ -164,7 +163,6 @@ services:
       GMAIL_TOKEN_KEY: ${GMAIL_TOKEN_KEY:-}
       GMAIL_REQUETE: ${GMAIL_REQUETE:-}
       GMAIL_ADRESSES: ${GMAIL_ADRESSES:-}
-      GMAIL_DEPUIS: ${GMAIL_DEPUIS:-}
       # Signalement des pages modifiées aux moteurs de recherche (IndexNow), facultatif
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       # Supervision facultative : moniteur « push » Uptime Kuma appelé chaque minute

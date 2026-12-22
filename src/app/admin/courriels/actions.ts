@@ -14,9 +14,9 @@ async function exiger() {
 export async function synchroniserMaintenant(): Promise<Etat> {
   try {
     await exiger();
-    const { nouveaux } = await synchroniserCourriels(() => {});
+    const { nouveaux, retroFini } = await synchroniserCourriels(() => {}, 8);
     refresh();
-    return { ok: nouveaux ? `${nouveaux} nouveau(x) courriel(s).` : "Aucun nouveau courriel." };
+    return { ok: `${nouveaux} courriel(s) copié(s)${retroFini ? "." : " ; l'historique continue de se copier tout seul (100 messages toutes les 2 minutes, plus vite en cliquant à nouveau)."}` };
   } catch (e) {
     return { erreur: e instanceof Error ? e.message : String(e) };
   }
