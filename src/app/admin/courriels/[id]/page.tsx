@@ -17,8 +17,9 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const courant = await db.courriel.findUnique({ where: { id }, select: { threadId: true } });
   if (!courant) notFound();
-  const messages = await db.courriel.findMany({ where: { threadId: courant.threadId }, orderBy: { date: "asc" }, include: { commune: { select: { nom: true, code: true } } } });
+  const messages = await db.courriel.findMany({ where: { threadId: courant.threadId }, orderBy: { date: "asc" }, include: { commune: { select: { nom: true, code: true } }, demande: { select: { id: true, annee: true } } } });
   const commune = messages.find((m) => m.commune)?.commune ?? null;
+  const demande = messages.find((m) => m.demande)?.demande ?? null;
   const entrants = messages.filter((m) => !m.sortant);
   const toutTraite = entrants.length > 0 && entrants.every((m) => m.traite);
   const sujet = sujetPropre(messages[messages.length - 1].sujet);
@@ -32,7 +33,8 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
             <h1 style={{ margin: 0 }}>{sujet}</h1>
             <p className="discret petit" style={{ margin: "6px 0 0" }}>
               {messages.length} message{messages.length > 1 ? "s" : ""}
-              {commune && <> · <Link href={`/admin/communes/${commune.code}?onglet=demandes`}>{commune.nom}</Link></>}
+              {commune && <> · <Link href={`/admin/communes/${commune.code}?onglet=infos`}>{commune.nom}</Link></>}
+              {commune && demande && <> · <Link href={`/admin/communes/${commune.code}?onglet=demandes#demande-${demande.id}`}>Demande CRPA {demande.annee}</Link></>}
             </p>
           </div>
           {entrants.length > 0 && (

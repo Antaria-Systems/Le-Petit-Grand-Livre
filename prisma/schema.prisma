@@ -352,6 +352,7 @@ model Demande {
 
   messages  Message[]
   documents Document[]
+  courriels Courriel[]
 
   creeeLe DateTime @default(now())
   majLe   DateTime @updatedAt
@@ -514,6 +515,8 @@ model Courriel {
   pieces      Json      @default("[]")
   communeCode String?
   commune     Commune?  @relation(fields: [communeCode], references: [code], onDelete: SetNull)
+  demandeId   String?
+  demande     Demande?  @relation(fields: [demandeId], references: [id], onDelete: SetNull)
   traite      Boolean   @default(false)
   traiteLe    DateTime?
   creeLe      DateTime  @default(now())
@@ -521,4 +524,5 @@ model Courriel {
   @@index([date])
   @@index([communeCode, date])
   @@index([threadId])
+  @@index([demandeId])
 }

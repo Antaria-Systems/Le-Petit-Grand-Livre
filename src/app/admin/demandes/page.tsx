@@ -15,11 +15,12 @@ export default async function AdminDemandes({ searchParams }: Props) {
   const [demandes, compteurs] = await Promise.all([
     db.demande.findMany({
       where: filtre ? { statut: filtre } : {},
-      include: { commune: { select: { nom: true, code: true, departementCode: true } }, _count: { select: { documents: true } } },
+      include: { commune: { select: { nom: true, code: true, departementCode: true } }, _count: { select: { documents: true, courriels: true } } },
       orderBy: [{ annee: "desc" }, { envoyeeLe: "desc" }],
     }),
     db.demande.groupBy({ by: ["statut"], _count: true }),
   ]);
+  const aTraiter = new Map((await db.courriel.groupBy({ by: ["demandeId"], where: { traite: false, sortant: false, demandeId: { not: null } }, _count: true })).map((c) => [c.demandeId, c._count]));
   const total = compteurs.reduce((s, c) => s + c._count, 0);
 
   return (
@@ -55,6 +56,7 @@ export default async function AdminDemandes({ searchParams }: Props) {
                   <th>Réponse attendue</th>
                   <th>CADA avant</th>
                   <th className="nombre">Documents</th>
+                  <th className="nombre">Courriels</th>
                   <th>À faire</th>
                 </tr>
               </thead>
@@ -76,6 +78,14 @@ export default async function AdminDemandes({ searchParams }: Props) {
                       <td className="chiffres">{d.echeanceReponse ? formatJourParis(d.echeanceReponse) : "—"}</td>
                       <td className="chiffres">{d.limiteSaisineCada ? formatJourParis(d.limiteSaisineCada) : "—"}</td>
                       <td className="nombre">{d._count.documents || "—"}</td>
+                      <td className="nombre">
+                        {d._count.courriels ? (
+                          <Link href={`/admin/communes/${d.commune.code}?onglet=demandes#demande-${d.id}`}>{d._count.courriels}</Link>
+                        ) : (
+                          "—"
+                        )}
+                        {aTraiter.get(d.id) ? <span className="badge badge-attente" style={{ marginLeft: 6 }}>{aTraiter.get(d.id)} à traiter</span> : null}
+                      </td>
                       <td className="petit">{a ? <span className={`alerte alerte-${a.niveau}`}>{a.texte}</span> : d.statut === "BROUILLON" ? "Relire et envoyer" : "—"}</td>
                     </tr>
                   );

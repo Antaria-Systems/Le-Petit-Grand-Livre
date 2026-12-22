@@ -52,10 +52,11 @@ async function enregistrer(ids: string[]): Promise<number> {
     const sortant = c.libelles.includes("SENT");
     const communeCode = await communeDuCourriel(c.sujet, c.de, c.a);
     const plateforme = concernePlateforme(c, communeCode);
+    const demandeId = communeCode ? ((await db.demande.findFirst({ where: { communeCode }, orderBy: { annee: "desc" }, select: { id: true } }))?.id ?? null) : null;
     await db.courriel.create({
       data: {
         gmailId: c.gmailId, threadId: c.threadId, de: c.de.slice(0, 500), a: c.a.slice(0, 1000), cc: c.cc.slice(0, 1000), sujet: c.sujet.slice(0, 500), date: c.date,
-        corps: c.corps.replace(/\u0000/g, ""), libelles: c.libelles, sortant, plateforme, pieces: c.pieces, communeCode,
+        corps: c.corps.replace(/\u0000/g, ""), libelles: c.libelles, sortant, plateforme, pieces: c.pieces, communeCode, demandeId,
         // Ce que nous avons envoyé n'est pas « à traiter ».
         traite: sortant, traiteLe: sortant ? new Date() : null,
       },
@@ -86,6 +87,8 @@ export async function synchroniserCourriels(log: (l: string) => void = console.l
       retro = page.suivante || "fini";
       await ecrireRetro(retro);
     }
+    // Courriels déjà reconnus pour une commune dont la demande a été créée depuis.
+    await db.$executeRaw`UPDATE "Courriel" c SET "demandeId" = (SELECT d."id" FROM "Demande" d WHERE d."communeCode" = c."communeCode" ORDER BY d."annee" DESC LIMIT 1) WHERE c."communeCode" IS NOT NULL AND c."demandeId" IS NULL`;
     await db.connexionGmail.update({ where: { id: "principale" }, data: { derniereSyncLe: new Date(), derniereErreur: null } });
     if (nouveaux) log(`[gmail] ${nouveaux} courriel(s) copié(s)${retro === "fini" ? "" : " (historique en cours)"}`);
     return { nouveaux, retroFini: retro === "fini" };

@@ -21,6 +21,7 @@ import {
   supprimerIndemnite,
 } from "@/app/admin/actions";
 import { creerAccesMairie, revoquerAccesMairie } from "@/app/admin/actions";
+import { nomExpediteur, sujetPropre } from "@/lib/conversation";
 import { FormulaireAction } from "@/components/admin/FormulaireAction";
 import { OngletActifVisible } from "@/components/admin/OngletActifVisible";
 import { site } from "@/lib/config";
@@ -84,6 +85,11 @@ export default async function AdminCommune({ params, searchParams }: Props) {
     db.fraisFonction.findMany({ where: { communeCode: code }, orderBy: [{ annee: "desc" }, { date: "desc" }] }),
     db.demande.findMany({ where: { communeCode: code }, orderBy: { annee: "desc" }, include: { messages: { orderBy: { date: "asc" } }, _count: { select: { documents: true } } } }),
   ]);
+  const courrielsCommune = await db.courriel.findMany({
+    where: { communeCode: code },
+    orderBy: { date: "asc" },
+    select: { id: true, threadId: true, sujet: true, date: true, sortant: true, traite: true, demandeId: true, de: true },
+  });
   const nomChantier = new Map(chantiers.map((c) => [c.id, c.intitule]));
   // Proposition d'heure d'envoi : prochain jour ouvré à 9 h (heure de Paris)
   const prochainEnvoi = (() => {
@@ -550,6 +556,44 @@ export default async function AdminCommune({ params, searchParams }: Props) {
                     <dt>Documents reçus</dt>
                     <dd>{d._count.documents}</dd>
                   </dl>
+
+                  {(() => {
+                    const fils = new Map<string, typeof courrielsCommune>();
+                    for (const c of courrielsCommune.filter((x) => x.demandeId === d.id)) fils.set(c.threadId, [...(fils.get(c.threadId) ?? []), c]);
+                    const liste = [...fils.values()].sort((a, b) => b[b.length - 1].date.getTime() - a[a.length - 1].date.getTime());
+                    return (
+                      <div style={{ margin: "14px 0" }}>
+                        <h3 className="titre-carte" style={{ fontSize: "1rem" }}>
+                          Courriels <span className="puce-compte">{liste.length}</span>
+                        </h3>
+                        {liste.length === 0 ? (
+                          <p className="discret petit">Aucun courriel synchronisé pour cette commune.</p>
+                        ) : (
+                          <ul className="conv-liste">
+                            {liste.map((m) => {
+                              const dernier = m[m.length - 1];
+                              const aTraiter = m.filter((x) => !x.sortant && !x.traite).length;
+                              return (
+                                <li key={dernier.threadId} className={aTraiter ? "conv-ligne non-traite" : "conv-ligne"}>
+                                  <Link href={`/admin/courriels/${dernier.id}`} className="conv-lien">
+                                    <span className="conv-haut">
+                                      <strong className="conv-sujet">{sujetPropre(dernier.sujet)}</strong>
+                                      <span className="conv-date chiffres">{formatDateHeureCourte(dernier.date)}</span>
+                                    </span>
+                                    <span className="conv-pied petit">
+                                      <span>{m.length} message{m.length > 1 ? "s" : ""}</span>
+                                      <span>{dernier.sortant ? "dernier message : nous" : `dernier message : ${nomExpediteur(dernier.de)}`}</span>
+                                      {aTraiter > 0 && <span className="badge badge-attente">{aTraiter} à traiter</span>}
+                                    </span>
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {envoiIncertain && (
                     <div className="encadre-envoi encadre-alerte">
