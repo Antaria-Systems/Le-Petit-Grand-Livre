@@ -22,14 +22,17 @@ export async function synchroniserMaintenant(): Promise<Etat> {
   }
 }
 
+/** Marque toute la conversation comme traitée (ou la remet à traiter). */
 export async function basculerTraite(_e: Etat, f: FormData): Promise<Etat> {
   try {
     await exiger();
-    const id = String(f.get("id") ?? "");
-    const c = await db.courriel.findUniqueOrThrow({ where: { id }, select: { traite: true } });
-    await db.courriel.update({ where: { id }, data: { traite: !c.traite, traiteLe: c.traite ? null : new Date() } });
+    const threadId = String(f.get("threadId") ?? "");
+    if (!threadId) throw new Error("Conversation inconnue");
+    const entrants = await db.courriel.findMany({ where: { threadId, sortant: false }, select: { traite: true } });
+    const toutTraite = entrants.length > 0 && entrants.every((c) => c.traite);
+    await db.courriel.updateMany({ where: { threadId, sortant: false }, data: { traite: !toutTraite, traiteLe: toutTraite ? null : new Date() } });
     refresh();
-    return { ok: c.traite ? "Remis à traiter." : "Marqué comme traité." };
+    return { ok: toutTraite ? "Conversation remise à traiter." : "Conversation marquée comme traitée." };
   } catch (e) {
     return { erreur: e instanceof Error ? e.message : String(e) };
   }
