@@ -2,6 +2,7 @@
  * Accès en ligne de commande aux courriels (lecture seule) :
  *   docker compose --profile tools run --rm tools node --import tsx scripts/courriels.ts <commande>
  *
+ *   sync-complet                 passe complète sur toute la boîte filtrée
  *   sync                         synchronise les courriels de la plateforme
  *   liste [n] [a-traiter|plateforme]        derniers courriels copiés en base
  *   lire <id|gmailId>            texte d'un courriel copié
@@ -12,7 +13,7 @@
 import "dotenv/config";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { synchroniserCourriels } from "../src/lib/courriels";
+import { reconcilierTout, synchroniserCourriels } from "../src/lib/courriels";
 import { db } from "../src/lib/db";
 import { lireCourrielGmail, pieceJointe, rechercherDirect, type Piece } from "../src/lib/gmail";
 
@@ -22,6 +23,7 @@ const trouver = (x: string) => db.courriel.findFirst({ where: { OR: [{ id: x }, 
 
 async function main() {
   if (cmd === "sync") console.log(await synchroniserCourriels());
+  else if (cmd === "sync-complet") console.log({ copies: await reconcilierTout() });
   else if (cmd === "liste") {
     const l = await db.courriel.findMany({ where: b === "a-traiter" ? { traite: false, sortant: false, plateforme: true } : b === "plateforme" ? { plateforme: true } : {}, orderBy: { date: "desc" }, take: Number(a) || 30, include: { commune: { select: { nom: true } } } });
     for (const c of l) console.log(ligne(c.date, c.sortant ? `→ ${c.a}` : c.de, `${c.commune ? `[${c.commune.nom}] ` : ""}${c.sujet}`, c.gmailId));

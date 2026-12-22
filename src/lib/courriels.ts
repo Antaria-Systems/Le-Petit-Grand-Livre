@@ -67,6 +67,21 @@ async function enregistrer(ids: string[]): Promise<number> {
 }
 
 const CLE_RETRO = "gmail:retro";
+const CLE_COMPLET = "gmail:complet";
+
+/** Passe complète sur toutes les pages (rattrape les messages décalés par l'arrivée de nouveaux courriels pendant le rattrapage). */
+export async function reconcilierTout(): Promise<number> {
+  const requete = requeteSynchro();
+  let jeton: string | undefined;
+  let n = 0;
+  do {
+    const page = await listerPage(requete, jeton);
+    n += await enregistrer(page.ids);
+    jeton = page.suivante || undefined;
+  } while (jeton);
+  await db.etat.upsert({ where: { cle: CLE_COMPLET }, create: { cle: CLE_COMPLET, valeur: new Date().toISOString() }, update: { valeur: new Date().toISOString() } });
+  return n;
+}
 export const lireRetro = async () => (await db.etat.findUnique({ where: { cle: CLE_RETRO } }))?.valeur ?? "";
 const ecrireRetro = (valeur: string) => db.etat.upsert({ where: { cle: CLE_RETRO }, create: { cle: CLE_RETRO, valeur }, update: { valeur } });
 
@@ -88,6 +103,11 @@ export async function synchroniserCourriels(log: (l: string) => void = console.l
       await ecrireRetro(retro);
     }
     // Courriels déjà reconnus pour une commune dont la demande a été créée depuis.
+    // Une fois l'historique copié, passe complète toutes les 6 heures.
+    if (retro === "fini") {
+      const dernier = (await db.etat.findUnique({ where: { cle: CLE_COMPLET } }))?.valeur;
+      if (!dernier || Date.now() - new Date(dernier).getTime() > 6 * 3600_000) nouveaux += await reconcilierTout();
+    }
     await db.$executeRaw`UPDATE "Courriel" c SET "demandeId" = (SELECT d."id" FROM "Demande" d WHERE d."communeCode" = c."communeCode" ORDER BY d."annee" DESC LIMIT 1) WHERE c."communeCode" IS NOT NULL AND c."demandeId" IS NULL`;
     await db.connexionGmail.update({ where: { id: "principale" }, data: { derniereSyncLe: new Date(), derniereErreur: null } });
     if (nouveaux) log(`[gmail] ${nouveaux} courriel(s) copié(s)${retro === "fini" ? "" : " (historique en cours)"}`);
