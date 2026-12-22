@@ -102,13 +102,14 @@ export async function jetonAcces(): Promise<string> {
   return cache.jeton;
 }
 
-async function appel<T>(chemin: string, token?: string, essais = 3): Promise<T> {
+async function appel<T>(chemin: string, token?: string, essais = 5): Promise<T> {
   const t = token ?? (await jetonAcces());
   for (let i = 1; ; i++) {
     const r = await fetch(`${API}${chemin}`, { headers: { Authorization: `Bearer ${t}` } });
     if (r.ok) return (await r.json()) as T;
     if ((r.status === 429 || r.status >= 500) && i < essais) {
-      await new Promise((ok) => setTimeout(ok, 1500 * i));
+      // Quota par minute dépassé : on attend la minute suivante plutôt que d'échouer.
+      await new Promise((ok) => setTimeout(ok, r.status === 429 ? 20_000 * i : 1500 * i));
       continue;
     }
     if (r.status === 401) cache = null;

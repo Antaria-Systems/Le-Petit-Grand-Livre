@@ -49,7 +49,7 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
               <p className="petit">
                 Connecté en tant que <strong>{connexion.email}</strong>
                 {connexion.derniereSyncLe ? ` · dernière synchronisation ${formatDateHeureCourte(connexion.derniereSyncLe)}` : " · pas encore synchronisé"}.
-                {" "}Toute la boîte est copiée ici (hors brouillons, spam et corbeille) ; « À traiter » et « Plateforme » ne montrent que les échanges de la plateforme.
+                {" "}Seuls les échanges de la plateforme sont copiés (objets « communication de documents administratifs » ou « CRPA », refus de livraison, adresse de contact).
               </p>
               {connexion.derniereErreur && <p className="badge badge-alerte">Dernière erreur : {connexion.derniereErreur}</p>}
               <details className="petit"><summary>Requête de synchronisation</summary><code>{requeteSynchro()}</code></details>
@@ -63,8 +63,7 @@ export default async function Courriels({ searchParams }: { searchParams: Promis
 
         <nav className="onglets" aria-label="Vue">
           <Link href={lien({ vue: "a-traiter", page: "1" })} aria-current={vue === "a-traiter" ? "page" : undefined}>À traiter <span className="puce-compte">{aTraiter}</span></Link>
-          <Link href={lien({ vue: "plateforme", page: "1" })} aria-current={vue === "plateforme" ? "page" : undefined}>Plateforme</Link>
-          <Link href={lien({ vue: "tous", page: "1" })} aria-current={vue === "tous" ? "page" : undefined}>Toute la boîte</Link>
+          <Link href={lien({ vue: "tous", page: "1" })} aria-current={vue === "tous" ? "page" : undefined}>Tous</Link>
           <Link href={lien({ vue: "envoyes", page: "1" })} aria-current={vue === "envoyes" ? "page" : undefined}>Envoyés</Link>
         </nav>
         <form method="get" className="boutons" style={{ margin: "12px 0" }}>

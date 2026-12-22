@@ -9,16 +9,23 @@ import { normaliser } from "./texte";
 
 const ADRESSES = (process.env.GMAIL_ADRESSES ?? "le-petit-grand-livre@antaria-systems.fr,contact.lpgl@antaria-systems.fr").split(",").map((a) => a.trim()).filter(Boolean);
 
-/** Toute la boîte (hors brouillons) ; spam et corbeille sont exclus par Gmail. Surchargeable par GMAIL_REQUETE. */
+/**
+ * Uniquement les échanges liés à la plateforme : objets « communication de documents administratifs »
+ * ou « CRPA » (avec la faute courante « CPRA »), refus de livraison adressés à la plateforme, et tout
+ * ce qui arrive sur l'adresse de contact. Surchargeable par GMAIL_REQUETE.
+ */
 export function requeteSynchro(): string {
-  return process.env.GMAIL_REQUETE || "-in:drafts";
+  if (process.env.GMAIL_REQUETE) return process.env.GMAIL_REQUETE;
+  const [principale, contact] = ADRESSES;
+  const bornes = [`(from:mailer-daemon to:${principale})`, contact ? `to:${contact}` : ""].filter(Boolean).join(" ");
+  return `{subject:"communication de documents administratifs" subject:CRPA subject:CPRA ${bornes}} -in:drafts`;
 }
 
-/** Le message concerne-t-il la plateforme (demandes CRPA) ? Sert à filtrer la vue « À traiter ». */
+/** Marque ce qui concerne la plateforme (toujours vrai avec la requête par défaut ; utile si GMAIL_REQUETE élargit). */
 export function concernePlateforme(c: { de: string; a: string; cc: string; sujet: string }, communeCode: string | null): boolean {
   if (communeCode) return true;
   const adr = `${c.de} ${c.a} ${c.cc}`.toLowerCase();
-  return ADRESSES.some((a) => adr.includes(a.toLowerCase())) || /communication de documents administratifs|\bCRPA\b/i.test(c.sujet);
+  return ADRESSES.some((a) => adr.includes(a.toLowerCase())) || /communication de documents administratifs|\b(CRPA|CPRA)\b/i.test(c.sujet);
 }
 
 /** Retrouve la commune d'un message d'après son objet (« … — Laprade, exercice 2025 ») ou l'adresse de l'expéditeur. */
