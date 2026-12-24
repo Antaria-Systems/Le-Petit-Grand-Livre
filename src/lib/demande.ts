@@ -67,19 +67,24 @@ export function listePieces(annee: number, pieces: Piece[]) {
 
 export function courrierDemande(nomCommune: string, annee: number, pieces: Piece[]): string {
   const signataire = site.directeurPublication || `L'association ${site.asso.nom}`;
+  const cgct = pieces.includes("budget") || pieces.includes("deliberations");
   return `Madame, Monsieur le Maire,
 
-Au nom de l'association ${site.asso.nom}, qui publie sur ${site.nom} (${site.url}) les finances des communes sous une forme lisible par tous, ${paragrapheFondement(nomCommune, pieces)}
+Je suis le président de l'association ${site.asso.nom}, qui édite ${site.nom} (${site.url}) : un site gratuit, sans publicité, qui présente les finances des communes de façon lisible pour tous les habitants (budget, indemnités, travaux, subventions…). Les chiffres viennent des données publiques de l'État ; pour les compléter, nous demandons à chaque commune quelques documents, que toute personne peut consulter selon la loi (articles L.311-1 et suivants du code des relations entre le public et l'administration${cgct ? ", et article L.2121-26 du code général des collectivités territoriales pour les délibérations, budgets et comptes" : ""}).
+
+Pour la commune de ${nomCommune}, nous serions heureux de recevoir, au titre de l'exercice ${annee} :
 
 ${listePieces(annee, pieces)}
 
-${PARAGRAPHE_MODALITES}
+Comment cela se passe :
+- Un simple envoi par courriel, au format PDF, en réponse à ce message suffit. Un document papier peut être scanné ; si une reproduction a un coût, dites-le-nous simplement.
+- Il n'y a aucune urgence. Nous savons que les secrétariats de mairie ont beaucoup à faire, surtout autour des clôtures de comptes. Si vous avez besoin de temps ou préférez envoyer les documents en plusieurs fois, prévenez-nous : c'est tout à fait bien et nous nous adapterons.
+- Avant toute publication, nous relisons chaque document et masquons ce qui doit l'être : signatures manuscrites, coordonnées personnelles, données bancaires, noms de particuliers. Si vous souhaitez que d'autres mentions soient masquées, ou qu'un document soit retiré, un mot de votre part suffit.
+- Nous n'adressons qu'une seule demande par commune et par an, pour ne pas surcharger vos services.
 
-Afin de limiter la charge de vos services, nous n'adressons qu'une demande groupée par commune et par an.
+Je reste à votre disposition par retour de courriel pour toute question, et vous remercie d'avance pour votre aide.
 
-En l'absence de réponse dans un délai d'un mois, cette demande sera réputée rejetée (article R.311-13 du CRPA), ce qui ouvrirait la possibilité de saisir la Commission d'accès aux documents administratifs.
-
-Je vous remercie par avance et vous prie d'agréer, Madame, Monsieur le Maire, l'expression de mes salutations distinguées.
+Bien cordialement,
 
 ${signataire}
 Pour l'association ${site.asso.nom}${site.asso.rna ? ` (RNA ${site.asso.rna})` : ""}
@@ -226,23 +231,20 @@ Pour l'association ${site.asso.nom}${site.asso.rna ? ` (RNA ${site.asso.rna})` :
 ${site.nom} — ${site.url}${site.asso.email ? `\n${site.asso.email}` : ""}`;
 }
 
-export function courrierRelance(d: { envoyeeLe: Date | null; objet: string; corps: string; echeanceReponse: Date | null }, maintenant = new Date()): string {
-  const depasse = d.echeanceReponse && d.echeanceReponse.getTime() < maintenant.getTime();
+export function courrierRelance(d: { envoyeeLe: Date | null; objet: string; corps: string; echeanceReponse: Date | null }, _maintenant = new Date()): string {
   return `Madame, Monsieur le Maire,
 
-Par courriel du ${d.envoyeeLe ? formatJourParis(d.envoyeeLe) : "…"}, l'association ${site.asso.nom} vous a adressé une demande de communication de documents administratifs (objet : « ${d.objet} »). Sauf erreur de notre part, nous n'avons pas encore reçu de réponse.
+Le ${d.envoyeeLe ? formatJourParis(d.envoyeeLe) : "…"}, l'association ${site.asso.nom} vous a écrit pour demander quelques documents sur les finances de la commune (objet : « ${d.objet} »). Nous n'avons pas encore de nouvelles, et nous voulions simplement nous assurer que le message vous est bien parvenu.
 
-${
-  depasse
-    ? "Le silence gardé pendant plus d'un mois sur une demande de communication vaut décision implicite de refus (article R.311-13 du CRPA), que nous serions alors fondés à soumettre à la Commission d'accès aux documents administratifs (CADA). Nous préférerions naturellement obtenir ces documents directement auprès de vos services."
-    : "Nous vous remercions par avance de l'attention que vous y porterez."
-} Si leur préparation demande du temps, une transmission échelonnée nous convient tout à fait : il vous suffit de nous l'indiquer en réponse à ce message.
+Rien ne presse : si vous avez besoin de temps, ou si vous préférez envoyer les documents en plusieurs fois, il vous suffit de nous le dire en réponse à ce message et nous nous adapterons. Si une pièce n'existe pas ou ne peut pas être communiquée, un mot nous suffit aussi.
 
-Pour rappel, les documents demandés sont les suivants :
+Pour rappel, il s'agissait de :
 
 ${piecesDuCourrier(d.corps)}
 
-Je vous prie d'agréer, Madame, Monsieur le Maire, l'expression de mes salutations distinguées.
+Je vous remercie beaucoup pour votre aide et vous souhaite une bonne continuation.
+
+Bien cordialement,
 
 ${signature()}`;
 }
