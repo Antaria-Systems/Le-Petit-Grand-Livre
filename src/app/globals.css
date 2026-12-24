@@ -2338,3 +2338,7 @@ h3 .ico { font-size: 0.8em; border-radius: 10px; vertical-align: -0.45em; margin
 .liste-communes a span:first-child { display: inline-flex; align-items: center; }
 .carte h3 { display: flex; align-items: center; }
 .carte h3 .ico { font-size: 0.7em; }
+
+/* Alignement vertical : l'icône et le texte du titre sont centrés sur la même ligne. */
+h1:has(> .ico), h2:has(> .ico), h3:has(> .ico) { display: flex; align-items: center; }
+h1 > .ico, h2 > .ico, h3 > .ico { vertical-align: baseline; }
