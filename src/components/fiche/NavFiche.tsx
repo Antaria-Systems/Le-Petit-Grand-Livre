@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { IcoNu, type NomIco } from "@/components/Icones";
+
+const ICONE: Record<string, NomIco> = { essentiel: "etoile", budget: "euro", travaux: "marteau", elus: "personnes", documents: "fichier", origine: "livre" };
 
 /** Onglets de la fiche, qui suivent la section en cours de lecture. */
 export function NavFiche({ sections }: { sections: { id: string; libelle: string }[] }) {
@@ -37,6 +40,7 @@ export function NavFiche({ sections }: { sections: { id: string; libelle: string
           {sections.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} aria-current={actif === s.id ? "true" : undefined}>
+                {ICONE[s.id] && <IcoNu nom={ICONE[s.id]} taille={15} />}
                 {s.libelle}
               </a>
             </li>

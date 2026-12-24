@@ -1,4 +1,5 @@
 import { formatEntier, formatEuros, formatEurosCentimes } from "@/lib/format";
+import { Ico } from "@/components/Icones";
 import { EnTeteSection } from "./EnTeteSection";
 
 /**
@@ -54,7 +55,7 @@ export function SectionElus({
       <div className="travaux-grille">
         {lignes.length > 0 ? (
           <div className="carte">
-            <h3>Indemnités de fonction {annee}</h3>
+            <h3><Ico nom="euro" taille={18} />Indemnités de fonction {annee}</h3>
             <table>
               <thead>
                 <tr>
@@ -85,7 +86,7 @@ export function SectionElus({
         )}
         {tranche && (
           <div className="carte encadre-methode">
-            <h3>Ce que prévoit la loi</h3>
+            <h3><Ico nom="balance" taille={18} />Ce que prévoit la loi</h3>
             <p>
               Pour une commune de <strong>{tranche.libelle}</strong>
               {populationTotale ? ` (population totale : ${formatEntier(populationTotale)} habitants)` : ""}, le taux maximal de référence de
@@ -129,7 +130,7 @@ function TableauFrais({ frais }: { frais: Frais[] }) {
   const somme = (fn: (f: Frais) => boolean) => de.filter(fn).reduce((s, f) => s + Number(f.montant.toString()), 0);
   return (
     <div className="carte" style={{ marginBottom: 12 }}>
-      <h3>Frais remboursés aux élus en {annee}</h3>
+      <h3><Ico nom="dette" taille={18} />Frais remboursés aux élus en {annee}</h3>
       <div className="tableau-defilant">
         <table>
           <thead>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { EnTetePage } from "@/components/EnTetePage";
-import { IconeFleche } from "@/components/Icones";
+import { Ico, IconeFleche } from "@/components/Icones";
 import { db } from "@/lib/db";
 import { formatEntier } from "@/lib/format";
 import { metadonnees } from "@/lib/seo";
@@ -51,7 +51,7 @@ export default async function PageRegion({ params }: Props) {
       />
       <section className="section">
         <div className="conteneur">
-          <h2 className="titre-liste">Départements</h2>
+          <h2 className="titre-liste"><Ico nom="carte" taille={18} />Départements</h2>
           <ul className="tuiles-territoires">
             {region.departements.map((d) => (
               <li key={d.code}>

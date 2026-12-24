@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { site } from "@/lib/config";
-import { IconeExterne, LogoRegistre } from "./Icones";
+import { IcoNu, IconeExterne, LogoRegistre } from "./Icones";
 
 const SOURCES = [
   { href: "https://data.ofgl.fr", libelle: "data.ofgl.fr" },
@@ -18,7 +18,7 @@ export function Pied() {
         <div className="conteneur">
           <div className="pied-grille">
             <div>
-              <h2>Explorer</h2>
+              <h2><IcoNu nom="boussole" taille={16} />Explorer</h2>
               <ul>
                 <li>
                   <Link prefetch={false} href="/regions">Tous les territoires</Link>
@@ -29,7 +29,7 @@ export function Pied() {
               </ul>
             </div>
             <div>
-              <h2>Comprendre</h2>
+              <h2><IcoNu nom="livre" taille={16} />Comprendre</h2>
               <ul>
                 <li>
                   <Link prefetch={false} href="/methodologie">Méthodologie et sources</Link>
@@ -43,7 +43,7 @@ export function Pied() {
               </ul>
             </div>
             <div>
-              <h2>L&apos;association</h2>
+              <h2><IcoNu nom="personnes" taille={16} />L&apos;association</h2>
               <ul>
                 <li>
                   <Link prefetch={false} href="/a-propos">Qui sommes-nous</Link>
@@ -60,7 +60,7 @@ export function Pied() {
               </ul>
             </div>
             <div>
-              <h2>Ouvert</h2>
+              <h2><IcoNu nom="code" taille={16} />Ouvert</h2>
               <ul>
                 <li>
                   {site.codeSource ? <a href={site.codeSource}>Code source (AGPL-3.0)</a> : "Code sous licence AGPL-3.0, disponible sur demande"}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ico, IcoNu } from "@/components/Icones";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -237,20 +238,20 @@ export default async function PageCommune({ params, searchParams }: Props) {
           <EnTeteSection id="titre-origine" surtitre="Transparence" titre="Sources et méthode" />
           <div className="sources-grille">
             <div className="carte">
-              <h3>Comptes de la commune</h3>
+              <h3><Ico nom="graphique" taille={18} />Comptes de la commune</h3>
               <p>
                 Agrégats de l&apos;Observatoire des finances et de la gestion publique locales (OFGL), calculés à partir des comptes tenus
                 par la Direction générale des finances publiques (DGFiP), et médianes nationales des communes de même taille. Licence
                 Ouverte 2.0{importe ? `, données importées le ${formatDate(new Date(importe.valeur))}` : ""}.
               </p>
               <p className="petit">
-                <a href={`/communes/${commune.slug}/donnees.csv`}>Télécharger les données (CSV)</a> ·{" "}
+                <a href={`/communes/${commune.slug}/donnees.csv`}><IcoNu nom="telecharger" className="ico-ligne" />Télécharger les données (CSV)</a> ·{" "}
                 <Link prefetch={false} href="/methodologie#definitions">Définitions</Link>
               </p>
             </div>
             {demandes.length > 0 && (
               <div className="carte">
-                <h3>Demandes adressées à la mairie</h3>
+                <h3><Ico nom="courrier" taille={18} />Demandes adressées à la mairie</h3>
                 {demandes.map((d) => {
                   const etapes = [
                     d.envoyeeLe && { date: d.envoyeeLe, texte: "Demande envoyée" },
@@ -284,7 +285,7 @@ export default async function PageCommune({ params, searchParams }: Props) {
               </div>
             )}
             <div className="carte">
-              <h3>Documents de la mairie</h3>
+              <h3><Ico nom="fichier" taille={18} />Documents de la mairie</h3>
               {lots.length > 0 ? (
                 <ul className="liste-simple">
                   {lots.map((l) => (
@@ -303,7 +304,7 @@ export default async function PageCommune({ params, searchParams }: Props) {
               </p>
             </div>
             <div className="carte">
-              <h3>Une erreur&nbsp;?</h3>
+              <h3><Ico nom="alerte" taille={18} />Une erreur&nbsp;?</h3>
               <p>
                 Un montant mal relevé, une mention qui aurait dû être masquée&nbsp;: écrivez-nous, nous corrigeons ou retirons le document au plus
                 vite.

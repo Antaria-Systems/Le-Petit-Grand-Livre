@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ico, IcoNu } from "@/components/Icones";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { accesDeSession, DOCUMENTS_VISIBLES } from "@/lib/espace-mairie";
@@ -52,7 +53,7 @@ export default async function EspaceMairie({ params }: { params: Promise<{ code:
     <section className="section">
       <div className="conteneur">
         <p className="surtitre">Espace réservé à la mairie · accès valable jusqu&apos;au {formatDateCourte(acces.expireLe)}</p>
-        <h1>{commune.nom} : documents à valider</h1>
+        <h1><Ico nom="bouclier" taille={26} className="ico-grand" />{commune.nom} : documents à valider</h1>
         <div className="encart">
           <p>
             Ces documents ne sont <strong>pas publiés</strong>. Les signatures manuscrites, les coordonnées bancaires et les données personnelles y ont été masquées. Pour chaque document, ouvrez-le puis indiquez si vous acceptez sa publication sur la fiche de votre commune. <strong>Rien ne sera mis en ligne sans votre accord</strong>, et vous pouvez changer d&apos;avis à tout moment.
@@ -62,10 +63,10 @@ export default async function EspaceMairie({ params }: { params: Promise<{ code:
           </p>
           <div className="boutons">
             <form action={toutValider.bind(null, code)}>
-              <button type="submit" className="bouton">Valider tous les documents sans avis</button>
+              <button type="submit" className="bouton"><IcoNu nom="coche" />Valider tous les documents sans avis</button>
             </form>
             <form action={seDeconnecter.bind(null, code)}>
-              <button type="submit" className="bouton">Quitter cet espace</button>
+              <button type="submit" className="bouton"><IcoNu nom="cadenas" />Quitter cet espace</button>
             </form>
           </div>
         </div>
@@ -116,7 +117,7 @@ export default async function EspaceMairie({ params }: { params: Promise<{ code:
             <span>Votre message (facultatif)</span>
             <textarea name="commentaire" rows={4} maxLength={4000} defaultValue={acces.commentaire ?? ""} />
           </label>
-          <button type="submit" className="bouton bouton-principal">Enregistrer mon message</button>
+          <button type="submit" className="bouton bouton-principal"><IcoNu nom="message" />Enregistrer mon message</button>
         </form>
       </div>
     </section>

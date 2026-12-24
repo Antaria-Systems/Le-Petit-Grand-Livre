@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ico } from "@/components/Icones";
 import Link from "next/link";
 import { EnTetePage } from "@/components/EnTetePage";
 import { db } from "@/lib/db";
@@ -37,6 +38,7 @@ export default async function Territoires() {
             {regions.map((r) => (
               <section key={r.code} className="territoire" aria-labelledby={`region-${r.code}`}>
                 <h2 id={`region-${r.code}`}>
+                  <Ico nom="carte" taille={18} />
                   <Link prefetch={false} href={`/regions/${r.code}`}>{r.nom}</Link>
                 </h2>
                 <ul>

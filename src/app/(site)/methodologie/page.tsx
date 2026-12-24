@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ico } from "@/components/Icones";
 import { EnTetePage } from "@/components/EnTetePage";
 import { metadonnees } from "@/lib/seo";
 
@@ -26,7 +27,7 @@ export default function Methodologie() {
       <section className="section">
         <div className="conteneur page-avec-sommaire">
           <nav className="sommaire" aria-labelledby="titre-sommaire">
-            <h2 id="titre-sommaire">Sommaire</h2>
+            <h2 id="titre-sommaire"><Ico nom="liste" />Sommaire</h2>
             <ol>
               <li>
                 <a href="#sources">Sources</a>
@@ -47,7 +48,7 @@ export default function Methodologie() {
           </nav>
           <div className="prose">
 
-            <h2 id="sources">Sources</h2>
+            <h2 id="sources"><Ico nom="livre" />Sources</h2>
             <dl>
               <dt>Comptes des communes</dt>
               <dd>
@@ -66,7 +67,7 @@ export default function Methodologie() {
               </dd>
             </dl>
 
-            <h2 id="definitions">Définitions des indicateurs</h2>
+            <h2 id="definitions"><Ico nom="calcul" />Définitions des indicateurs</h2>
             <dl>
               <dt>Dépenses totales</dt>
               <dd>Dépenses de fonctionnement et d&apos;investissement, hors remboursement du capital des emprunts.</dd>
@@ -92,8 +93,8 @@ export default function Methodologie() {
               </dd>
             </dl>
 
-            <h2 id="cadre-juridique">Cadre juridique</h2>
-            <h3>Obtenir les documents</h3>
+            <h2 id="cadre-juridique"><Ico nom="balance" />Cadre juridique</h2>
+            <h3><Ico nom="courrier" taille={18} />Obtenir les documents</h3>
             <ul>
               <li>
                 Toute personne peut obtenir communication des documents administratifs détenus par une administration, sans
@@ -115,7 +116,7 @@ export default function Methodologie() {
                 Code général des collectivités territoriales).
               </li>
             </ul>
-            <h3>Publier les documents</h3>
+            <h3><Ico nom="fichier" taille={18} />Publier les documents</h3>
             <ul>
               <li>
                 Les informations publiques figurant dans les documents communiqués peuvent être réutilisées librement et
@@ -151,7 +152,7 @@ export default function Methodologie() {
               </li>
             </ul>
 
-            <h2 id="occultation">Comment nous occultons</h2>
+            <h2 id="occultation"><Ico nom="masque" />Comment nous occultons</h2>
             <ol>
               <li>
                 Le document original est chiffré dès son dépôt sur la plateforme, n&apos;est jamais publié et est supprimé cinq ans
@@ -167,7 +168,7 @@ export default function Methodologie() {
               </li>
             </ol>
 
-            <h2 id="erreurs">Signaler une erreur</h2>
+            <h2 id="erreurs"><Ico nom="alerte" />Signaler une erreur</h2>
             <p>
               Une donnée vous semble fausse, ou une mention aurait dû être occultée ? Écrivez-nous depuis la page{" "}
               <a href="/a-propos#contact">À propos</a> : nous corrigeons ou retirons le document au plus vite.

@@ -1,4 +1,5 @@
 import { stat } from "node:fs/promises";
+import { Ico } from "@/components/Icones";
 import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -115,7 +116,7 @@ export default async function Presse() {
       <section className="section">
         <div className="conteneur page-avec-sommaire">
           <nav className="sommaire" aria-labelledby="titre-sommaire">
-            <h2 id="titre-sommaire">Sommaire</h2>
+            <h2 id="titre-sommaire"><Ico nom="liste" />Sommaire</h2>
             <ol>
               <li><a href="#telechargements">À télécharger</a></li>
               <li><a href="#en-bref">Le projet en bref</a></li>
@@ -131,7 +132,7 @@ export default async function Presse() {
           </nav>
 
           <div className="prose">
-            <h2 id="telechargements">À télécharger</h2>
+            <h2 id="telechargements"><Ico nom="telecharger" />À télécharger</h2>
             <ul className="telechargements">
               {telechargements.map((t) => (
                 <li key={t.href}>
@@ -149,7 +150,7 @@ export default async function Presse() {
               ))}
             </ul>
 
-            <h2 id="en-bref">Le projet en bref</h2>
+            <h2 id="en-bref"><Ico nom="etoile" />Le projet en bref</h2>
             <p>Trois présentations prêtes à reprendre, de la plus courte à la plus complète.</p>
             {[
               ["En une phrase", textes.phrase],
@@ -165,7 +166,7 @@ export default async function Presse() {
               </div>
             ))}
 
-            <h2 id="chiffres">Chiffres clés</h2>
+            <h2 id="chiffres"><Ico nom="graphique" />Chiffres clés</h2>
             <dl className="chiffres-presse">
               {listeChiffres(c).map((x) => (
                 <div key={x.libelle}>
@@ -180,7 +181,7 @@ export default async function Presse() {
                 ` Documents publiés pour ${formatEntier(c.communesAvecDocuments)} commune${c.communesAvecDocuments > 1 ? "s" : ""} ; les autres demandes sont en cours.`}
             </p>
 
-            <h2 id="dates">Dates clés</h2>
+            <h2 id="dates"><Ico nom="calendrier" />Dates clés</h2>
             <ol className="dates-cles">
               {DATES_CLES.map((d) => (
                 <li key={d.date + d.fait}>
@@ -190,7 +191,7 @@ export default async function Presse() {
               ))}
             </ol>
 
-            <h2 id="exemples">Fiches à consulter</h2>
+            <h2 id="exemples"><Ico nom="recherche" />Fiches à consulter</h2>
             <p>Des exemples pour se faire une idée, ou pour illustrer un article.</p>
             <ul className="liste-communes exemples-presse">
               {exemples.map((e) => (
@@ -203,7 +204,7 @@ export default async function Presse() {
               ))}
             </ul>
 
-            <h2 id="garanties">Méthode et garanties</h2>
+            <h2 id="garanties"><Ico nom="bouclier" />Méthode et garanties</h2>
             <ul>
               <li>
                 <strong>Sources publiques</strong>&nbsp;: comptes des communes publiés par l&apos;OFGL d&apos;après les comptes de la DGFiP, et
@@ -228,7 +229,7 @@ export default async function Presse() {
               Le détail&nbsp;: <Link prefetch={false} href="/methodologie">méthodologie et sources</Link>.
             </p>
 
-            <h2 id="questions">Questions fréquentes</h2>
+            <h2 id="questions"><Ico nom="question" />Questions fréquentes</h2>
             <div className="questions-presse">
               {QUESTIONS.map((q) => (
                 <details key={q.question}>
@@ -238,7 +239,7 @@ export default async function Presse() {
               ))}
             </div>
 
-            <h2 id="visuels">Visuels</h2>
+            <h2 id="visuels"><Ico nom="camera" />Visuels</h2>
             <p>
               Libres de reproduction pour illustrer un article sur {site.nom}, avec la mention «&nbsp;{site.nom}&nbsp;». Pas de photo du
               fondateur.{tailleKit && <> Tous les visuels en une fois&nbsp;: <a href={FICHIERS.kit} download>kit visuels (ZIP, {tailleKit})</a>.</>}
@@ -258,7 +259,7 @@ export default async function Presse() {
               ))}
             </ul>
 
-            <h2 id="citer">Citer la plateforme</h2>
+            <h2 id="citer"><Ico nom="citation" />Citer la plateforme</h2>
             <div className="texte-repris">
               <div className="texte-repris-tete">
                 <h3>Mention de source</h3>
@@ -272,7 +273,7 @@ export default async function Presse() {
               mentionnant la source. Chaque fiche propose aussi ses données en CSV.
             </p>
 
-            <h2 id="contact-presse">Contact presse</h2>
+            <h2 id="contact-presse"><Ico nom="megaphone" />Contact presse</h2>
             <p>
               <strong>{contact.nom}</strong>
               {contact.fonction ? `, ${contact.fonction}` : ""}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ico } from "@/components/Icones";
 import { ACompleter } from "@/components/ACompleter";
 import { EnTetePage } from "@/components/EnTetePage";
 import { site } from "@/lib/config";
@@ -28,7 +29,7 @@ export default function MentionsLegales() {
       <section className="section">
         <div className="conteneur page-avec-sommaire">
           <nav className="sommaire" aria-labelledby="titre-sommaire">
-            <h2 id="titre-sommaire">Sommaire</h2>
+            <h2 id="titre-sommaire"><Ico nom="liste" />Sommaire</h2>
             <ol>
               {SECTIONS.map(([id, libelle]) => (
                 <li key={id}>
@@ -38,7 +39,7 @@ export default function MentionsLegales() {
             </ol>
           </nav>
           <div className="prose">
-            <h2 id="editeur">Éditeur</h2>
+            <h2 id="editeur"><Ico nom="batiment" />Éditeur</h2>
             <p>
               Association <ACompleter valeur={site.asso.nom} libelle="nom" />, association loi 1901
               <br />
@@ -55,21 +56,21 @@ export default function MentionsLegales() {
               Directeur ou directrice de la publication&nbsp;: <ACompleter valeur={site.directeurPublication} libelle="nom" />
             </p>
 
-            <h2 id="hebergement">Hébergement</h2>
+            <h2 id="hebergement"><Ico nom="serveur" />Hébergement</h2>
             <p>
               <ACompleter valeur={site.hebergeur} libelle="hébergeur (nom, adresse, téléphone)" />
               <br />
               Serveurs administrés par l&apos;association {site.asso.nom} (coordonnées ci-dessus).
             </p>
 
-            <h2 id="nature-du-site">Nature du site</h2>
+            <h2 id="nature-du-site"><Ico nom="info" />Nature du site</h2>
             <p>
               Ce site est édité par une association indépendante. Il n&apos;est pas un site de l&apos;État, d&apos;une administration ni
               d&apos;une collectivité territoriale. Les documents publiés sont des copies occultées de documents administratifs&nbsp;: elles
               ne valent pas original.
             </p>
 
-            <h2 id="licences">Licences et crédits</h2>
+            <h2 id="licences"><Ico nom="licence" />Licences et crédits</h2>
             <p>
               Le code source est distribué sous licence GNU AGPL-3.0
               {site.codeSource ? (
@@ -92,7 +93,7 @@ export default function MentionsLegales() {
               Public Sans (licence SIL Open Font).
             </p>
 
-            <h2 id="donnees-personnelles">Données personnelles</h2>
+            <h2 id="donnees-personnelles"><Ico nom="bouclier" />Données personnelles</h2>
             <dl className="definitions">
               <dt>Responsable du traitement</dt>
               <dd>
@@ -143,7 +144,7 @@ export default function MentionsLegales() {
               données personnelles vous concernant, écrivez-nous&nbsp;: nous l&apos;occultons ou le retirons au plus vite.
             </p>
 
-            <h2 id="cookies">Cookies</h2>
+            <h2 id="cookies"><Ico nom="cookie" />Cookies</h2>
             <p>
               Aucun cookie ni traceur n&apos;est déposé pour les visiteurs. Nous mesurons simplement la fréquentation du site, sans cookie
               et sans consentement&nbsp;: à chaque page vue, seuls le chemin de la page et le site d&apos;origine du lien sont comptabilisés
@@ -158,7 +159,7 @@ export default function MentionsLegales() {
               loi Informatique et Libertés).
             </p>
 
-            <h2 id="droit-de-reponse">Droit de réponse et rectification</h2>
+            <h2 id="droit-de-reponse"><Ico nom="message" />Droit de réponse et rectification</h2>
             <p>
               Toute personne nommée ou désignée sur ce site peut exercer un droit de réponse auprès du directeur ou de la directrice de la
               publication (loi n°&nbsp;2004-575 du 21 juin 2004 et décret n°&nbsp;2007-1527 du 24 octobre 2007). Une commune, un élu ou une entreprise qui

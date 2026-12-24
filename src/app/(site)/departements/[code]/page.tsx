@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IcoNu } from "@/components/Icones";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -90,9 +91,11 @@ export default async function PageDepartement({ params }: Props) {
               </p>
               <p className="boutons-ligne">
                 <Link prefetch={false} href="/departements/11" className="bouton">
+                  <IcoNu nom="batiment" />
                   Voir les communes de l&apos;Aude
                 </Link>
                 <Link prefetch={false} href="/recherche" className="bouton">
+                  <IcoNu nom="recherche" />
                   Rechercher une commune
                 </Link>
               </p>

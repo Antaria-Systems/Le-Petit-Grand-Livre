@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Ico } from "@/components/Icones";
 import { BarreSegmentee, type Part } from "@/components/graphiques/BarreSegmentee";
 import { GraphiqueColonnes } from "@/components/graphiques/GraphiqueColonnes";
 import { GraphiqueLignes } from "@/components/graphiques/GraphiqueLignes";
@@ -63,7 +64,7 @@ const COMPARAISONS: { agregat: string; libelle: string }[] = [
 function Composition({ titre, sousTitre, liste, total, description }: { titre: string; sousTitre: string; liste: Part[]; total: number; description: string }) {
   return (
     <div className="carte graphique">
-      <h3>{titre}</h3>
+      <h3><Ico nom="graphique" taille={18} />{titre}</h3>
       <p className="sous-titre">{sousTitre}</p>
       <BarreSegmentee parts={liste} description={description} />
       <table className="table-composition">
@@ -147,7 +148,7 @@ export function SectionBudget({ slug, nom, strate, annee, finances, refs, lienAn
         />
 
         <div className="carte graphique">
-          <h3>Recettes et dépenses courantes</h3>
+          <h3><Ico nom="euro" taille={18} />Recettes et dépenses courantes</h3>
           <p className="sous-titre">Fonctionnement, {plage}. L&apos;écart entre les deux courbes est l&apos;épargne brute.</p>
           <GraphiqueLignes
             etiquettes={etiquettes}
@@ -162,7 +163,7 @@ export function SectionBudget({ slug, nom, strate, annee, finances, refs, lienAn
         </div>
 
         <div className="carte graphique">
-          <h3>Investissement</h3>
+          <h3><Ico nom="marteau" taille={18} />Investissement</h3>
           <p className="sous-titre">Dépenses d&apos;équipement par an, {plage}</p>
           <GraphiqueColonnes
             etiquettes={etiquettes}
@@ -177,7 +178,7 @@ export function SectionBudget({ slug, nom, strate, annee, finances, refs, lienAn
         </div>
 
         <div className="carte graphique graphique-large">
-          <h3>Dette par habitant</h3>
+          <h3><Ico nom="dette" taille={18} />Dette par habitant</h3>
           <p className="sous-titre">Comparée à la médiane nationale des communes de {libelleStrate(strate)}</p>
           <GraphiqueLignes
             etiquettes={etiquettes}
@@ -202,7 +203,7 @@ export function SectionBudget({ slug, nom, strate, annee, finances, refs, lienAn
       </div>
 
       <div className="carte" style={{ marginTop: 16 }}>
-        <h3>Comparaison avec les communes de même taille</h3>
+        <h3><Ico nom="personnes" taille={18} />Comparaison avec les communes de même taille</h3>
         <p className="sous-titre">
           {annee}, en euros par habitant · médiane nationale des communes de {libelleStrate(strate)}
           {ref?.get(A.depensesFonct) ? ` (${ref.get(A.depensesFonct)!.n.toLocaleString("fr-FR")} communes)` : ""}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ico, IcoNu } from "@/components/Icones";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { adminCourant, oidcActif } from "@/lib/admin";
@@ -37,7 +38,7 @@ export default async function Connexion({ searchParams }: Props) {
       <div className="conteneur page-centree">
         <div className="carte carte-connexion">
           <p className="surtitre">Espace réservé</p>
-          <h1>Administration</h1>
+          <h1><Ico nom="cadenas" taille={26} className="ico-grand" />Administration</h1>
           {!oidcActif() ? (
             <p className="discret">La connexion par Authentik n&apos;est pas encore configurée sur ce serveur.</p>
           ) : (
@@ -56,6 +57,7 @@ export default async function Connexion({ searchParams }: Props) {
               <p className="discret">Réservé aux membres d&apos;Antaria Systems chargés de la vérification des documents.</p>
               <form action={seConnecter}>
                 <button type="submit" className="bouton bouton-principal">
+                  <IcoNu nom="cadenas" />
                   Se connecter avec Antaria Systems
                 </button>
               </form>

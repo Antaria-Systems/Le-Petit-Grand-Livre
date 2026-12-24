@@ -2306,3 +2306,35 @@ textarea.texte-courrier { width: 100%; box-sizing: border-box; display: block; }
 .admin-principal .tableau-defilant td .alerte { display: block; min-width: 230px; max-width: 340px; margin: 0; }
 .courriels-outils input { padding: 9px 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); font: inherit; font-size: 0.9375rem; }
 .courriels-outils input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* ───────────── Pictogrammes de titres, boutons et liens ───────────── */
+.ico {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.1em;
+  height: 2.1em;
+  margin-right: 0.55em;
+  border-radius: 12px;
+  background: var(--brand-975);
+  color: var(--brand);
+  border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+  vertical-align: -0.5em;
+  font-size: 0.62em;
+  line-height: 1;
+}
+.ico svg { width: 1.15em; height: 1.15em; display: block; }
+h3 .ico { font-size: 0.8em; border-radius: 10px; vertical-align: -0.45em; margin-right: 0.6em; }
+.sommaire h2 .ico, .titre-liste .ico, .territoire h2 .ico { font-size: 0.85em; vertical-align: -0.4em; }
+.encart h2 .ico { font-size: 0.72em; vertical-align: -0.45em; }
+.ico-grand { font-size: 1.1em; vertical-align: -0.35em; }
+.ico-nu { flex: none; vertical-align: -0.2em; }
+.ico-ligne { margin-right: 6px; vertical-align: -0.2em; opacity: 0.85; }
+.bouton:has(.ico-nu), .nav-liens a:has(.ico-nu) { display: inline-flex; align-items: center; gap: 8px; }
+.bouton .ico-nu { vertical-align: 0; }
+.nav-fiche a:has(.ico-nu) { display: inline-flex; align-items: center; gap: 6px; }
+.pied h2 { display: flex; align-items: center; gap: 8px; }
+.pied h2 .ico-nu { color: var(--brand); opacity: 0.9; }
+.liste-communes a span:first-child { display: inline-flex; align-items: center; }
+.carte h3 { display: flex; align-items: center; }
+.carte h3 .ico { font-size: 0.7em; }

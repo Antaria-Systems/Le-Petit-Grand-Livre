@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BoutonTheme } from "./BoutonTheme";
-import { IconeFermer, IconeMenu, LogoRegistre } from "./Icones";
+import { IcoNu, IconeFermer, IconeMenu, LogoRegistre, type NomIco } from "./Icones";
 import { RechercheCommune } from "./RechercheCommune";
 
-const LIENS: { href: string; libelle: string; rubrique: RegExp }[] = [
-  { href: "/", libelle: "Accueil", rubrique: /^\/$/ },
-  { href: "/regions", libelle: "Territoires", rubrique: /^\/(regions|departements|communes)(\/|$)/ },
-  { href: "/methodologie", libelle: "Méthodologie", rubrique: /^\/methodologie/ },
-  { href: "/a-propos", libelle: "À propos", rubrique: /^\/a-propos/ },
+const LIENS: { href: string; libelle: string; rubrique: RegExp; icone: NomIco }[] = [
+  { href: "/", icone: "maison", libelle: "Accueil", rubrique: /^\/$/ },
+  { href: "/regions", icone: "carte", libelle: "Territoires", rubrique: /^\/(regions|departements|communes)(\/|$)/ },
+  { href: "/methodologie", icone: "livre", libelle: "Méthodologie", rubrique: /^\/methodologie/ },
+  { href: "/a-propos", icone: "personnes", libelle: "À propos", rubrique: /^\/a-propos/ },
 ];
 
 /** En-tête : marque, outils, navigation principale ; sous 992 px, la navigation passe dans un menu plein écran. */
@@ -122,6 +122,7 @@ export function EnteteSite({ nom }: { nom: string }) {
               {LIENS.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} aria-current={chemin === l.href ? "page" : l.rubrique.test(chemin) ? "true" : undefined}>
+                    <IcoNu nom={l.icone} taille={17} />
                     {l.libelle}
                   </Link>
                 </li>

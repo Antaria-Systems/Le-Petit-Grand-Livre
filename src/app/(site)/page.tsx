@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Compteur } from "@/components/Compteur";
 import { DonneesStructurees } from "@/components/DonneesStructurees";
-import { IconeFleche, PictoCourrier, PictoDonnees, PictoOccultation } from "@/components/Icones";
+import { Ico, IcoNu, IconeFleche, PictoCourrier, PictoDonnees, PictoOccultation } from "@/components/Icones";
 import { RechercheCommune } from "@/components/RechercheCommune";
 import { site } from "@/lib/config";
 import { db } from "@/lib/db";
@@ -150,7 +150,7 @@ export default async function Accueil() {
           <div className="conteneur">
             <div className="section-tete">
               <div>
-                <h2 id="titre-une">Les fiches les plus complètes</h2>
+                <h2 id="titre-une"><Ico nom="etoile" />Les fiches les plus complètes</h2>
                 <p className="section-description">Communes dont les documents ont déjà été obtenus, vérifiés et publiés.</p>
               </div>
             </div>
@@ -211,7 +211,7 @@ export default async function Accueil() {
         <div className="conteneur">
           <div className="section-tete">
             <div>
-              <h2 id="titre-explorer">Explorer par région</h2>
+              <h2 id="titre-explorer"><Ico nom="carte" />Explorer par région</h2>
               <p className="section-description">
                 La plateforme démarre dans l&apos;Aude et s&apos;étend département par département.
               </p>
@@ -248,7 +248,7 @@ export default async function Accueil() {
         <div className="conteneur">
           <div className="section-tete">
             <div>
-              <h2 id="titre-methode">Comment ça marche</h2>
+              <h2 id="titre-methode"><Ico nom="rouage" />Comment ça marche</h2>
               <p className="section-description">Trois étapes, de la donnée publique au document vérifié.</p>
             </div>
           </div>
@@ -290,24 +290,26 @@ export default async function Accueil() {
       <section className="section" aria-label="Pour aller plus loin">
         <div className="conteneur encarts">
           <div className="encart">
-            <h2>Vous êtes élu ou agent d&apos;une mairie&nbsp;?</h2>
+            <h2><Ico nom="batiment" />Vous êtes élu ou agent d&apos;une mairie&nbsp;?</h2>
             <p>
               Nos demandes sont groupées une fois par an pour ne pas surcharger vos services. Une erreur sur une fiche, une mention qui
               aurait dû être masquée&nbsp;: écrivez-nous, nous corrigeons au plus vite.
             </p>
             {site.asso.email && (
               <a className="bouton bouton-secondaire" href={`mailto:${site.asso.email}`}>
+                <IcoNu nom="courrier" />
                 Écrire à l&apos;association
               </a>
             )}
           </div>
           <div className="encart">
-            <h2>Des données ouvertes, réutilisables</h2>
+            <h2><Ico nom="code" />Des données ouvertes, réutilisables</h2>
             <p>
               Les comptes de chaque commune se téléchargent en CSV. Les données sont publiées sous Licence Ouverte 2.0 et le code de la plateforme sous
               licence AGPL&nbsp;: réutilisez-les librement, en citant la source.
             </p>
             <Link prefetch={false} className="bouton bouton-secondaire" href="/methodologie#sources">
+              <IcoNu nom="livre" />
               Voir les sources
             </Link>
           </div>

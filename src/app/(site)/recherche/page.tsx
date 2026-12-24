@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IcoNu } from "@/components/Icones";
 import Link from "next/link";
 import { EnTetePage } from "@/components/EnTetePage";
 import { RechercheCommune } from "@/components/RechercheCommune";
@@ -28,7 +29,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
                 {resultats.map((r) => (
                   <li key={r.slug}>
                     <Link prefetch={false} href={`/communes/${r.slug}`}>
-                      <span>{r.nom}</span>
+                      <span><IcoNu nom="batiment" taille={16} className="ico-ligne" />{r.nom}</span>
                       <span className="discret">
                         {r.departement}
                         {r.population ? ` · ${formatEntier(r.population)} hab.` : ""}

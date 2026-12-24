@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PictoDonnees } from "@/components/Icones";
+import { IcoNu, PictoDonnees } from "@/components/Icones";
 import { RechercheCommune } from "@/components/RechercheCommune";
 
 /** Contenu de la page 404 (titre de page propre, recherche, liens utiles). */
@@ -18,9 +18,11 @@ export function PageIntrouvable() {
           <RechercheCommune />
           <div className="boutons-ligne">
             <Link prefetch={false} href="/" className="bouton bouton-principal">
+              <IcoNu nom="maison" />
               Page d&apos;accueil
             </Link>
             <Link prefetch={false} href="/regions" className="bouton">
+              <IcoNu nom="carte" />
               Tous les territoires
             </Link>
           </div>

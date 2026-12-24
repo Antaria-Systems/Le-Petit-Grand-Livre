@@ -1,4 +1,5 @@
 import { formatEuros } from "@/lib/format";
+import { Ico } from "@/components/Icones";
 import type { Chantier } from "@/lib/travaux";
 import { ClassementChantiers, ListeChantiers } from "./ChantiersTravaux";
 import { EnTeteSection } from "./EnTeteSection";
@@ -49,12 +50,12 @@ export function SectionTravaux({ chantiers, totaux }: Props) {
 
           <div className="travaux-grille">
             <div className="carte">
-              <h3>Montants facturés par chantier</h3>
+              <h3><Ico nom="marteau" taille={18} />Montants facturés par chantier</h3>
               <p className="sous-titre">En euros TTC, d&apos;après les factures reçues · cliquez pour ouvrir le chantier</p>
               <ClassementChantiers chantiers={chantiers} />
             </div>
             <div className="carte encadre-methode">
-              <h3>Comment lire ces montants</h3>
+              <h3><Ico nom="info" taille={18} />Comment lire ces montants</h3>
               <ul>
                 <li>
                   <strong>Facturé</strong> : somme des factures reçues (montant net payé TTC). Une facture absente de la réponse de la mairie
