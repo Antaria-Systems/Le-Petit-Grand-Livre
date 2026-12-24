@@ -2298,3 +2298,11 @@ pre.texte-courrier { background: var(--surface-2); padding: 12px 14px; border-ra
 .conv-pj { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .conv-lien.compact { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; gap: 4px; }
 .conv-lien.compact .conv-sujet { color: var(--ink); font-weight: 600; font-size: 0.9375rem; }
+
+/* Corrections d'affichage de l'administration (captures du 24/12/2026) */
+textarea.texte-courrier { width: 100%; box-sizing: border-box; display: block; }
+.admin-principal .tableau-defilant table { min-width: 1020px; }
+.admin-principal .tableau-defilant td.chiffres { white-space: nowrap; }
+.admin-principal .tableau-defilant td .alerte { display: block; min-width: 230px; max-width: 340px; margin: 0; }
+.courriels-outils input { padding: 9px 12px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); font: inherit; font-size: 0.9375rem; }
+.courriels-outils input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
