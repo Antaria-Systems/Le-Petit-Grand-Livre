@@ -149,6 +149,10 @@ export type Alerte = { niveau: "info" | "attention" | "urgent"; texte: string };
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
+/** Délai laissé après une relance avant de saisir la CADA (7 jours). */
+export const DELAI_APRES_RELANCE_JOURS = 7;
+export const apresRelance = (relanceeLe: Date) => new Date(relanceeLe.getTime() + DELAI_APRES_RELANCE_JOURS * 86_400_000);
+
 /** Situation d'une demande à une date donnée (pour le tableau de bord). */
 export function situationDemande(
   d: {
@@ -156,6 +160,7 @@ export function situationDemande(
     echeanceReponse: Date | null;
     limiteSaisineCada: Date | null;
     cadaSaisieLe: Date | null;
+    relanceeLe?: Date | null;
     avisCadaLe?: Date | null;
     envoiProgrammeLe?: Date | null;
     envoiEnCoursLe?: Date | null;
@@ -173,6 +178,13 @@ export function situationDemande(
   if ((d.statut === "ENVOYEE" || d.statut === "RELANCEE") && d.echeanceReponse) {
     const j = jours(d.echeanceReponse);
     if (j >= 0) return { niveau: j <= 7 ? "attention" : "info", texte: `Réponse attendue sous ${pluriel(j, "jour")} (au plus tard le ${formatJourParis(d.echeanceReponse)})` };
+    if (d.relanceeLe && d.limiteSaisineCada && jours(d.limiteSaisineCada) >= 0) {
+      const apres = apresRelance(d.relanceeLe);
+      const k = jours(apres);
+      return k > 0
+        ? { niveau: "attention", texte: `Relance envoyée le ${formatJourParis(d.relanceeLe)} : on laisse une semaine. CADA à saisir à partir du ${formatJourParis(apres)} (dans ${pluriel(k, "jour")}), et au plus tard le ${formatJourParis(d.limiteSaisineCada)}` }
+        : { niveau: "urgent", texte: `Relance du ${formatJourParis(d.relanceeLe)} restée sans réponse : CADA à saisir maintenant, au plus tard le ${formatJourParis(d.limiteSaisineCada)}` };
+    }
     if (d.limiteSaisineCada) {
       const k = jours(d.limiteSaisineCada);
       return k >= 0
@@ -200,7 +212,7 @@ export function situationDemande(
 
 /** Statut affiché : plus parlant que le statut brut (programmée, envoi en cours, délai dépassé). */
 export function statutAffiche(
-  d: { statut: string; envoiProgrammeLe?: Date | null; envoiEnCoursLe?: Date | null; erreurEnvoi?: string | null; echeanceReponse?: Date | null },
+  d: { statut: string; envoiProgrammeLe?: Date | null; envoiEnCoursLe?: Date | null; erreurEnvoi?: string | null; echeanceReponse?: Date | null; relanceeLe?: Date | null },
   maintenant = new Date(),
 ): { libelle: string; classe: string } | null {
   if (d.statut === "BROUILLON") {
@@ -209,6 +221,7 @@ export function statutAffiche(
     if (d.envoiProgrammeLe) return { libelle: `Programmée le ${formatDateHeureCourte(d.envoiProgrammeLe)}`, classe: "badge-accent" };
   }
   if ((d.statut === "ENVOYEE" || d.statut === "RELANCEE") && d.echeanceReponse && d.echeanceReponse.getTime() < maintenant.getTime()) {
+    if (d.relanceeLe) return { libelle: `Relancée le ${formatJourParis(d.relanceeLe)}, sans réponse`, classe: "badge-attente" };
     return { libelle: "Sans réponse (refus implicite)", classe: "badge-alerte" };
   }
   return null;

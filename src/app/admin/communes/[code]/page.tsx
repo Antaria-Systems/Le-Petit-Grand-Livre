@@ -27,6 +27,7 @@ import { OngletActifVisible } from "@/components/admin/OngletActifVisible";
 import { site } from "@/lib/config";
 import { db } from "@/lib/db";
 import {
+  apresRelance,
   courrierRelance,
   courrierSaisineCada,
   formatJourParis,
@@ -553,6 +554,14 @@ export default async function AdminCommune({ params, searchParams }: Props) {
                     <dd>{d.echeanceReponse ? formatJourParis(d.echeanceReponse) : "—"}</dd>
                     <dt>Saisine de la CADA au plus tard le</dt>
                     <dd>{d.limiteSaisineCada ? formatJourParis(d.limiteSaisineCada) : "—"}</dd>
+                    {d.relanceeLe && (
+                      <>
+                        <dt>Relancée le</dt>
+                        <dd>{formatDateHeureCourte(d.relanceeLe)}</dd>
+                        <dt>CADA possible dès le</dt>
+                        <dd>{formatJourParis(apresRelance(d.relanceeLe))}</dd>
+                      </>
+                    )}
                     <dt>Documents reçus</dt>
                     <dd>{d._count.documents}</dd>
                   </dl>
@@ -575,7 +584,7 @@ export default async function AdminCommune({ params, searchParams }: Props) {
                               const aTraiter = m.filter((x) => !x.sortant && !x.traite).length;
                               return (
                                 <li key={dernier.threadId} className={aTraiter ? "conv-ligne non-traite" : "conv-ligne"}>
-                                  <Link href={`/admin/courriels/${dernier.id}`} className="conv-lien">
+                                  <Link href={`/admin/courriels/${dernier.id}`} className="conv-lien compact">
                                     <span className="conv-haut">
                                       <strong className="conv-sujet">{sujetPropre(dernier.sujet)}</strong>
                                       <span className="conv-date chiffres">{formatDateHeureCourte(dernier.date)}</span>
