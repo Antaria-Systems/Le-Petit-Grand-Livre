@@ -149,9 +149,12 @@ export type Alerte = { niveau: "info" | "attention" | "urgent"; texte: string };
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
-/** Délai laissé après une relance avant de saisir la CADA (7 jours). */
-export const DELAI_APRES_RELANCE_JOURS = 7;
-export const apresRelance = (relanceeLe: Date) => new Date(relanceeLe.getTime() + DELAI_APRES_RELANCE_JOURS * 86_400_000);
+/** Délai laissé après une relance avant de saisir la CADA (un mois, plafonné à la limite légale de saisine). */
+export const DELAI_APRES_RELANCE_JOURS = 30;
+export const apresRelance = (relanceeLe: Date, limiteSaisineCada?: Date | null) => {
+  const date = new Date(relanceeLe.getTime() + DELAI_APRES_RELANCE_JOURS * 86_400_000);
+  return limiteSaisineCada && date > limiteSaisineCada ? limiteSaisineCada : date;
+};
 
 /** Situation d'une demande à une date donnée (pour le tableau de bord). */
 export function situationDemande(
@@ -179,10 +182,10 @@ export function situationDemande(
     const j = jours(d.echeanceReponse);
     if (j >= 0) return { niveau: j <= 7 ? "attention" : "info", texte: `Réponse attendue sous ${pluriel(j, "jour")} (au plus tard le ${formatJourParis(d.echeanceReponse)})` };
     if (d.relanceeLe && d.limiteSaisineCada && jours(d.limiteSaisineCada) >= 0) {
-      const apres = apresRelance(d.relanceeLe);
+      const apres = apresRelance(d.relanceeLe, d.limiteSaisineCada);
       const k = jours(apres);
       return k > 0
-        ? { niveau: "attention", texte: `Relance envoyée le ${formatJourParis(d.relanceeLe)} : on laisse une semaine. CADA à saisir à partir du ${formatJourParis(apres)} (dans ${pluriel(k, "jour")}), et au plus tard le ${formatJourParis(d.limiteSaisineCada)}` }
+        ? { niveau: "attention", texte: `Relance envoyée le ${formatJourParis(d.relanceeLe)} : on laisse un mois. CADA à saisir à partir du ${formatJourParis(apres)} (dans ${pluriel(k, "jour")}), et au plus tard le ${formatJourParis(d.limiteSaisineCada)}` }
         : { niveau: "urgent", texte: `Relance du ${formatJourParis(d.relanceeLe)} restée sans réponse : CADA à saisir maintenant, au plus tard le ${formatJourParis(d.limiteSaisineCada)}` };
     }
     if (d.limiteSaisineCada) {

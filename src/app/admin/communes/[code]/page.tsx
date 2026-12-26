@@ -559,7 +559,7 @@ export default async function AdminCommune({ params, searchParams }: Props) {
                         <dt>Relancée le</dt>
                         <dd>{formatDateHeureCourte(d.relanceeLe)}</dd>
                         <dt>CADA possible dès le</dt>
-                        <dd>{formatJourParis(apresRelance(d.relanceeLe))}</dd>
+                        <dd>{formatJourParis(apresRelance(d.relanceeLe, d.limiteSaisineCada))}</dd>
                       </>
                     )}
                     <dt>Documents reçus</dt>
