@@ -34,7 +34,7 @@ export async function chiffresPresse() {
     db.departement.findMany({ where: { actif: true }, select: { code: true, nom: true }, orderBy: { code: "asc" } }),
     db.document.count({ where: { statut: "PUBLIE" } }),
     db.commune.count({ where: { documents: { some: { statut: "PUBLIE" } } } }),
-    db.demande.count({ where: { statut: { not: "BROUILLON" } } }),
+    db.demande.count({ where: { envoyeeLe: { not: null } } }),
     db.operation.count(),
     db.agregatFinancier.aggregate({ _min: { exercice: true }, _max: { exercice: true } }),
   ]);

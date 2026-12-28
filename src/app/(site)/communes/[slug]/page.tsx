@@ -96,7 +96,7 @@ export default async function PageCommune({ params, searchParams }: Props) {
     db.indemniteFonction.findMany({ where: { communeCode: commune.code }, orderBy: [{ annee: "desc" }, { ordre: "asc" }] }),
     db.fraisFonction.findMany({ where: { communeCode: commune.code } }),
     db.demande.findMany({
-      where: { communeCode: commune.code, statut: { not: "BROUILLON" } },
+      where: { communeCode: commune.code, envoyeeLe: { not: null } },
       orderBy: { annee: "desc" },
       include: { _count: { select: { documents: { where: { statut: "PUBLIE" } } } } },
     }),
