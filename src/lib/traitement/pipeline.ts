@@ -18,7 +18,7 @@ import { ecrireChiffre, ecrirePublic, lireOriginal, sha256, supprimerStockage } 
 import { detecter, ibanValide, masquer, nirValide, REGEX_IBAN, ribValide } from "./detection";
 import { suggererCategorie } from "./categorie";
 import { detecterSignatures } from "./signatures";
-import { avecDossierTemporaire, DELAI_OUTIL_MS, DPI, DPI_OCR, executer, analysePage, fusionnerSignatures, posteDistantActif, type Mot } from "./outils";
+import { avecDossierTemporaire, DELAI_OUTIL_MS, DPI, DPI_OCR, executer, analysePage, fusionnerSignatures, pagePdfDistante, posteDistantActif, type Mot } from "./outils";
 import type { ZoneDetectee } from "./detection";
 
 /** Au-delà, le document est refusé (un PDF de 40 Ko peut contenir 3 000 pages vides). */
@@ -219,11 +219,34 @@ export async function generer(id: string, revisionLue: number): Promise<void> {
     }
 
     // Tesseract assemble les pages et ajoute une couche texte invisible, issue de l'image DÉJÀ occultée.
-    const liste = path.join(dossier, "pages.txt");
-    await writeFile(liste, images.join("\n"));
-    await executer("tesseract", [liste, path.join(dossier, "public"), "-l", "fra", "--dpi", String(DPI), "pdf"], DELAI_OUTIL_MS + pages.length * 60_000);
-
-    const sortie = await PDFDocument.load(await readFile(path.join(dossier, "public.pdf")));
+    // Sur le poste de confiance s'il est connecté (les pages envoyées sont déjà occultées) ; au moindre échec, Tesseract local pour tout le document.
+    let sortie: PDFDocument | null = null;
+    if (await posteDistantActif()) {
+      const morceaux: (Buffer | null)[] = new Array(images.length).fill(null);
+      let suivant = 0;
+      await Promise.all(
+        Array.from({ length: 4 }, async () => {
+          while (suivant < images.length) {
+            const i = suivant++;
+            morceaux[i] = await pagePdfDistante(images[i], DPI);
+            if (!morceaux[i]) suivant = images.length; // un échec arrête tout le monde : repli local
+          }
+        }),
+      );
+      if (morceaux.every((m) => m)) {
+        sortie = await PDFDocument.create();
+        for (const m of morceaux) {
+          const [page] = await sortie.copyPages(await PDFDocument.load(m!), [0]);
+          sortie.addPage(page);
+        }
+      }
+    }
+    if (!sortie) {
+      const liste = path.join(dossier, "pages.txt");
+      await writeFile(liste, images.join("\n"));
+      await executer("tesseract", [liste, path.join(dossier, "public"), "-l", "fra", "--dpi", String(DPI), "pdf"], DELAI_OUTIL_MS + pages.length * 60_000);
+      sortie = await PDFDocument.load(await readFile(path.join(dossier, "public.pdf")));
+    }
     const police = await sortie.embedFont(StandardFonts.Helvetica);
     let mention = mentionPied(doc.commune.nom, doc.publieLe ?? new Date());
     try {

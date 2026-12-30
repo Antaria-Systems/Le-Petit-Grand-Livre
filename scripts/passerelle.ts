@@ -12,7 +12,7 @@
  *   GET  /v1/tache            → image PNG de la page (en-têtes X-Tache, X-Dpi) ; 204 s'il n'y a rien (attente ≤ 25 s)
  *   POST /v1/resultat/<id>    → corps = sortie TSV de tesseract ; en-tête X-Erreur: 1 si échec
  * Côté worker (HTTP interne, jeton) :
- *   POST /interne/ocr?dpi=300 → corps = PNG ; réponse = TSV (503 si aucun poste, 504 si délai dépassé)
+ *   POST /interne/ocr?dpi=300[&mode=pdf] → corps = PNG (ou JPEG occulté en mode pdf) ; réponse = TSV (ou PDF d'une page en base64) (503 si aucun poste, 504 si délai dépassé)
  *   GET  /interne/etat
  */
 import { createHash, timingSafeEqual, randomUUID } from "node:crypto";
@@ -42,6 +42,7 @@ type Tache = {
   id: string;
   png: Buffer;
   dpi: number;
+  mode: "texte" | "pdf";
   prise: boolean;
   fin: (r: { tsv?: string; erreur?: string }) => void;
 };
@@ -86,7 +87,7 @@ function distribuer() {
     const t = attente.shift()!;
     t.prise = true;
     enCours.set(t.id, t);
-    repondre(g.res, 200, t.png, "image/png", { "X-Tache": t.id, "X-Dpi": String(t.dpi) });
+    repondre(g.res, 200, t.png, t.mode === "pdf" ? "image/jpeg" : "image/png", { "X-Tache": t.id, "X-Dpi": String(t.dpi), "X-Mode": t.mode });
   }
 }
 
@@ -171,10 +172,12 @@ async function gererInterne(req: IncomingMessage, res: ServerResponse) {
       return repondre(res, 413, "image trop volumineuse");
     }
     const dpi = Math.min(600, Math.max(72, Number(url.searchParams.get("dpi")) || 300));
+    // mode=pdf : page déjà occultée (JPEG) → PDF d'une page avec couche de texte, renvoyé en base64. Défaut : analyse (TSV).
+    const mode = url.searchParams.get("mode") === "pdf" ? "pdf" : "texte";
     const id = randomUUID();
     const t0 = Date.now();
     const resultat = await new Promise<{ tsv?: string; erreur?: string }>((resolve) => {
-      const tache: Tache = { id, png, dpi, prise: false, fin: (r) => { clearTimeout(delai); resolve(r); } };
+      const tache: Tache = { id, png, dpi, mode, prise: false, fin: (r) => { clearTimeout(delai); resolve(r); } };
       const delai = setTimeout(() => {
         const i = attente.indexOf(tache);
         if (i >= 0) attente.splice(i, 1);

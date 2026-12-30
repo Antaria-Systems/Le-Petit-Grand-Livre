@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Poste de traitement déporté (OCR) : se connecte à la passerelle en HTTPS avec certificat client, reçoit des
 images de pages, les lit avec Tesseract et renvoie le texte (TSV). Rien n'est écrit sur disque (tmpfs)."""
+import base64
 import http.client, io, json, os, signal, ssl, subprocess, sys, tempfile, threading, time
 
 HOTE = os.environ.get("PASSERELLE_HOTE", "")
@@ -84,6 +85,23 @@ def lire(png: bytes, dpi: int):
     return r.stdout.decode("utf8", "replace"), None
 
 
+def lire_pdf(jpg: bytes, dpi: int):
+    """Page déjà occultée → PDF d'une page avec couche de texte invisible (même moteur que le serveur). Retourne (base64, None) ou (None, erreur)."""
+    with tempfile.TemporaryDirectory(dir="/tmp") as d:
+        entree = os.path.join(d, "page.jpg")
+        with open(entree, "wb") as f:
+            f.write(jpg)
+        try:
+            r = subprocess.run(["tesseract", entree, os.path.join(d, "sortie"), "-l", "fra", "--dpi", str(dpi), "pdf"],
+                               capture_output=True, timeout=150, env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+        except subprocess.TimeoutExpired:
+            return None, "tesseract : délai dépassé"
+        if r.returncode != 0:
+            return None, ("tesseract : " + r.stderr.decode("utf8", "replace"))[:300]
+        with open(os.path.join(d, "sortie.pdf"), "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii"), None
+
+
 def boucle(numero: int):
     ctx = contexte()
     pause = 2
@@ -97,11 +115,14 @@ def boucle(numero: int):
                 c.close(); pause = 2; continue
             if r.status != 200:
                 print(f"[{numero}] passerelle : {r.status}", flush=True); c.close(); time.sleep(10); continue
-            tache, dpi = r.getheader("X-Tache"), int(r.getheader("X-Dpi") or 300)
+            tache, dpi, mode = r.getheader("X-Tache"), int(r.getheader("X-Dpi") or 300), r.getheader("X-Mode") or "texte"
             c.close()
             t0 = time.time()
-            tsv, erreur = lire(corps, dpi)
-            if not erreur and session is not None:
+            if mode == "pdf":
+                tsv, erreur = lire_pdf(corps, dpi)
+            else:
+                tsv, erreur = lire(corps, dpi)
+            if mode != "pdf" and not erreur and session is not None:
                 try:
                     tsv = json.dumps({"tsv": tsv, "signatures": signatures(corps)}, separators=(",", ":"))
                 except Exception as e:                 # le détecteur ne doit jamais empêcher l'OCR : texte seul

@@ -125,6 +125,31 @@ export async function analysePage(image: string, dpi = DPI): Promise<AnalysePage
   return { mots: await ocr(image, dpi), signatures: null };
 }
 
+/**
+ * Page DÉJÀ OCCULTÉE (JPEG) → PDF d'une page avec couche de texte invisible, fait sur le poste de confiance.
+ * Ne reçoit que ce qui sera publié, jamais un original. Retourne null si le poste est indisponible ou échoue
+ * (l'appelant se rabat alors sur Tesseract local).
+ */
+export async function pagePdfDistante(jpg: string, dpi: number): Promise<Buffer | null> {
+  if (!(await posteDistantActif())) return null;
+  try {
+    const r = await fetch(`${process.env.PASSERELLE_URL}/interne/ocr?dpi=${dpi}&mode=pdf`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${process.env.PASSERELLE_JETON}`, "content-type": "image/jpeg" },
+      body: new Uint8Array(await readFile(jpg)),
+      signal: AbortSignal.timeout(170_000),
+    });
+    if (!r.ok) throw new Error(String(r.status));
+    const pdf = Buffer.from((await r.text()).trim(), "base64");
+    if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error("réponse sans PDF");
+    return pdf;
+  } catch (e) {
+    console.warn(`[génération] poste distant : ${e instanceof Error ? e.message : e}, repli sur Tesseract local`);
+    posteVu = { le: Date.now(), actif: false };
+    return null;
+  }
+}
+
 /** Compatibilité : texte seul. */
 export async function ocrPage(image: string, dpi = DPI): Promise<Mot[]> {
   return (await analysePage(image, dpi)).mots;
