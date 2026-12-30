@@ -3,12 +3,24 @@
 #   ./entrainer.sh <archive.7z> [epoques]      ex. ./entrainer.sh /mnt/c/Users/kerje/Documents/Entrainement\ LPGL/signatures-2026-12-30.7z
 # - le jeu (pages d'originaux, donc données personnelles) est extrait dans ~/lpgl-entrainement, dossier privé du disque chiffré ;
 # - l'entraînement tourne dans un conteneur SANS réseau (les poids de départ sont téléchargés avant, séparément) ;
+# - ./entrainer.sh evaluer : rappel / précision à plusieurs seuils ; ./entrainer.sh exporter : crée best.onnx
 # - ./entrainer.sh nettoyer   supprime le jeu extrait (à faire après l'entraînement ; le modèle, lui, ne contient pas les pages).
 set -eu
 umask 077
 TRAV="$HOME/lpgl-entrainement"
 IMAGE=ultralytics/ultralytics:latest
 if [ "${1:-}" = "nettoyer" ]; then rm -rf "$TRAV/jeu"; echo "Jeu d'entraînement supprimé (le modèle reste dans $TRAV/runs)."; exit 0; fi
+UTIL="--user $(id -u):$(id -g) -e HOME=/tmp -e YOLO_CONFIG_DIR=/tmp/yolo"
+case "${1:-}" in
+  evaluer)  # rappel / précision du meilleur modèle à plusieurs seuils (pages de validation)
+    exec docker run --rm $UTIL --gpus all --network none --ipc=host --cap-drop ALL \
+      -v "$TRAV/jeu:/jeu:ro" -v "$TRAV/runs:/runs:ro" -v "$(cd "$(dirname "$0")" && pwd)/evaluer.py:/evaluer.py:ro" \
+      $IMAGE python /evaluer.py /runs/signatures/weights/best.pt ;;
+  exporter) # modèle ONNX (sans carte graphique), à déposer sur le serveur
+    docker run --rm $UTIL --gpus all --network none --cap-drop ALL -v "$TRAV/runs:/runs" -w /runs \
+      $IMAGE yolo export model=/runs/signatures/weights/best.pt format=onnx imgsz=1280 simplify=True opset=17
+    ls -la "$TRAV/runs/signatures/weights/best.onnx"; exit 0 ;;
+esac
 ARCHIVE=${1:?indiquez le fichier .7z du jeu}; EPOQUES=${2:-120}
 command -v 7z >/dev/null || { echo "Installez 7-Zip : sudo apt install p7zip-full"; exit 1; }
 mkdir -p "$TRAV/poids" "$TRAV/runs"
