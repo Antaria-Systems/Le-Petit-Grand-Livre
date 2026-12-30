@@ -25,10 +25,12 @@ SCRIPT="-v $ICI/comparer-ocr.py:/scripts/comparer-ocr.py:ro"
 DONNEES="-v $TRAV/ocr:/ocr:ro -v $TRAV/ocr-resultats:/out"
 echo "== Tesseract (processeur) =="
 docker build -q -t lpgl-poste-ocr "$ICI/../pc-ocr" >/dev/null 2>&1 || true
+if [ -f "$TRAV/ocr-resultats/tesseract.json" ]; then echo "(résultat déjà calculé)"; else
 docker run --rm $UTIL --network none --cap-drop ALL --entrypoint /opt/venv/bin/python $SCRIPT $DONNEES lpgl-poste-ocr /scripts/comparer-ocr.py tesseract /ocr /out/tesseract.json | tail -3
+fi
 echo "== docTR : installation (réseau autorisé, aucune page montée) =="
 docker run --rm $UTIL --cap-drop ALL -e PYTHONUSERBASE=/libs -e DOCTR_CACHE_DIR=/libs/cache -e PIP_USER=1 -v "$TRAV/doctr-libs:/libs" $IMAGE \
-  sh -c 'pip install -q python-doctr 2>&1 | tail -2; python -c "from doctr.models import ocr_predictor; ocr_predictor(det_arch=\"db_resnet50\", reco_arch=\"crnn_vgg16_bn\", pretrained=True); print(\"poids téléchargés\")"'
+  sh -c 'pip install -q python-doctr 2>&1 | tail -1; pip uninstall -y -q opencv-python 2>&1 | tail -1; pip install -q opencv-python-headless 2>&1 | tail -1; python -c "from doctr.models import ocr_predictor; ocr_predictor(det_arch=\"db_resnet50\", reco_arch=\"crnn_vgg16_bn\", pretrained=True); print(\"poids téléchargés\")"'
 echo "== docTR (carte graphique, sans réseau) =="
 docker run --rm $UTIL --gpus all --network none --ipc=host --cap-drop ALL -e PYTHONUSERBASE=/libs -e DOCTR_CACHE_DIR=/libs/cache -v "$TRAV/doctr-libs:/libs:ro" $SCRIPT $DONNEES $IMAGE \
   python /scripts/comparer-ocr.py doctr /ocr /out/doctr.json | tail -3
