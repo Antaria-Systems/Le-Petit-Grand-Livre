@@ -9,6 +9,9 @@ TRAV="$HOME/lpgl-entrainement"; ICI=$(cd "$(dirname "$0")" && pwd)
 IMAGE=ultralytics/ultralytics:latest
 UTIL="--user $(id -u):$(id -g) -e HOME=/tmp"
 if [ "${1:-}" = "nettoyer" ]; then rm -rf "$TRAV/ocr" "$TRAV/ocr-resultats"; echo "Jeu de test OCR supprimé."; exit 0; fi
+if [ "${1:-}" = "rapport" ]; then   # recalcule le rapport à partir des résultats déjà obtenus
+  exec docker run --rm $UTIL --network none --cap-drop ALL --entrypoint /opt/venv/bin/python -v "$ICI/comparer-ocr.py:/scripts/comparer-ocr.py:ro" -v "$TRAV/ocr:/ocr:ro" -v "$TRAV/ocr-resultats:/out:ro" lpgl-poste-ocr /scripts/comparer-ocr.py comparer /ocr /out/tesseract.json /out/doctr.json
+fi
 ARCHIVE=${1:?indiquez le fichier ocr-….7z}
 [ -f "$ICI/comparer-ocr.py" ] || { echo "comparer-ocr.py introuvable à côté du script"; exit 1; }
 command -v 7z >/dev/null || { echo "Installez 7-Zip : sudo apt install p7zip-full"; exit 1; }

@@ -82,6 +82,14 @@ def comparer(fichiers):
                 if plausible(z["motif"], lu(r[str(m["n"])]["mots"], z)): stat[z["source"]][0] += 1
         f = lambda s: f"{s[0]}/{s[1]} ({100*s[0]//max(1,s[1])} %)"
         print(f"{nom:12} {sec:>7.2f} {mots:>10.0f}                    {f(stat['MANUEL']):>16} {f(stat['AUTO']):>16}")
+    # Les moteurs font des erreurs différentes : la zone compte comme retrouvée si l'un OU l'autre la lit bien
+    stat = {"MANUEL": [0, 0], "AUTO": [0, 0]}
+    for m in META:
+        for z in m["zones"]:
+            stat[z["source"]][1] += 1
+            if any(plausible(z["motif"], lu(r[str(m["n"])]["mots"], z)) for r in moteurs.values()): stat[z["source"]][0] += 1
+    f = lambda s: f"{s[0]}/{s[1]} ({100*s[0]//max(1,s[1])} %)"
+    print(f"{'les deux':12} {'':>7} {'':>10}                    {f(stat['MANUEL']):>16} {f(stat['AUTO']):>16}   (zone lue par l'un ou l'autre)")
 
 if MODE == "comparer": comparer(sys.argv[3:])
 else:
