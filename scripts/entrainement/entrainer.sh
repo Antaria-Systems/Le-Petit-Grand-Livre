@@ -23,10 +23,13 @@ if [ ! -d "$TRAV/jeu/images" ]; then
 fi
 [ -d "$TRAV/jeu/images/train" ] || { echo "Jeu introuvable : extraction échouée"; exit 1; }
 echo "Jeu : $(ls "$TRAV/jeu/images/train" | wc -l) pages d'apprentissage, $(ls "$TRAV/jeu/images/val" | wc -l) de validation"
+# Les deux conteneurs tournent avec VOTRE utilisateur (pas root) : fichiers lisibles des deux côtés, aucune capacité nécessaire.
+UTIL="--user $(id -u):$(id -g) -e HOME=/tmp -e YOLO_CONFIG_DIR=/tmp/yolo"
+rm -f "$TRAV/poids/yolo11s.pt"
 # 1) poids de départ (réseau autorisé, aucune donnée montée)
-docker run --rm -v "$TRAV/poids:/poids" -w /poids $IMAGE sh -c 'yolo settings sync=False >/dev/null 2>&1; python -c "from ultralytics import YOLO; YOLO(\"yolo11s.pt\")"'
+docker run --rm $UTIL -v "$TRAV/poids:/poids" -w /poids $IMAGE sh -c 'yolo settings sync=False >/dev/null 2>&1; python -c "from ultralytics import YOLO; YOLO(\"yolo11s.pt\")"'
 # 2) entraînement : GPU, sans réseau
-docker run --rm --gpus all --network none --ipc=host --cap-drop ALL --security-opt no-new-privileges \
+docker run --rm $UTIL --gpus all --network none --ipc=host --cap-drop ALL --security-opt no-new-privileges \
   -v "$TRAV/jeu:/jeu" -v "$TRAV/poids:/poids:ro" -v "$TRAV/runs:/runs" -e YOLO_OFFLINE=1 \
   $IMAGE sh -c "yolo settings sync=False >/dev/null 2>&1; yolo detect train model=/poids/yolo11s.pt data=/jeu/signatures.yaml imgsz=1280 epochs=$EPOQUES batch=4 workers=4 patience=30 fliplr=0 flipud=0 degrees=2 project=/runs name=signatures exist_ok=True"
 echo
