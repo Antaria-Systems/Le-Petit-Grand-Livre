@@ -12,9 +12,12 @@ IMAGE=ultralytics/ultralytics:latest
 if [ "${1:-}" = "nettoyer" ]; then rm -rf "$TRAV/jeu"; echo "Jeu d'entraînement supprimé (le modèle reste dans $TRAV/runs)."; exit 0; fi
 UTIL="--user $(id -u):$(id -g) -e HOME=/tmp -e YOLO_CONFIG_DIR=/tmp/yolo"
 case "${1:-}" in
-  evaluer)  # rappel / précision du meilleur modèle à plusieurs seuils (pages de validation)
+  evaluer)
+    EVAL="$(cd "$(dirname "$0")" && pwd)/evaluer.py"
+    [ -f "$EVAL" ] || { echo "evaluer.py introuvable à côté du script ($EVAL) : copiez-le depuis scripts/entrainement/ (et supprimez le dossier du même nom que Docker a pu créer : sudo rm -rf '$EVAL')"; exit 1; }
+    # rappel / précision du meilleur modèle à plusieurs seuils (pages de validation)
     exec docker run --rm $UTIL --gpus all --network none --ipc=host --cap-drop ALL \
-      -v "$TRAV/jeu:/jeu:ro" -v "$TRAV/runs:/runs:ro" -v "$(cd "$(dirname "$0")" && pwd)/evaluer.py:/evaluer.py:ro" \
+      -v "$TRAV/jeu:/jeu:ro" -v "$TRAV/runs:/runs:ro" -v "$EVAL:/evaluer.py:ro" \
       $IMAGE python /evaluer.py /runs/signatures/weights/best.pt ;;
   exporter) # modèle ONNX (sans carte graphique), à déposer sur le serveur
     docker run --rm $UTIL --gpus all --network none --cap-drop ALL -v "$TRAV/runs:/runs" -w /runs \
