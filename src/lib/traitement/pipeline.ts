@@ -16,6 +16,7 @@ import { site } from "../config";
 import { db } from "../db";
 import { ecrireChiffre, ecrirePublic, lireOriginal, sha256, supprimerStockage } from "../stockage";
 import { detecter, ibanValide, masquer, nirValide, REGEX_IBAN, ribValide } from "./detection";
+import { suggererCategorie } from "./categorie";
 import { detecterSignatures } from "./signatures";
 import { avecDossierTemporaire, DELAI_OUTIL_MS, DPI, DPI_OCR, executer, ocrPage, posteDistantActif, type Mot } from "./outils";
 
@@ -23,6 +24,13 @@ import { avecDossierTemporaire, DELAI_OUTIL_MS, DPI, DPI_OCR, executer, ocrPage,
 export const PAGES_MAX = 500;
 /** Côté maximal d'une page, en points (A0 = 3 370 pt) : au-delà, le rendu explose la mémoire. */
 const COTE_MAX_PT = 3600;
+
+/** Texte d'une page dans l'ordre de lecture (mots regroupés par ligne), pour la suggestion de catégorie. Jamais enregistré. */
+function texteDesMots(mots: Mot[]): string {
+  const lignes = new Map<string, string[]>();
+  for (const m of mots) lignes.set(m.ligne, [...(lignes.get(m.ligne) ?? []), m.texte]);
+  return [...lignes.values()].map((l) => l.join(" ")).join("\n");
+}
 
 type Page = { largeurPt: number; hauteurPt: number };
 
@@ -76,6 +84,7 @@ export async function analyser(id: string, revisionLue: number): Promise<void> {
     await supprimerStockage(`apercus/${id}`);
 
     // Rendu et OCR de quelques pages en avance quand un poste distant est connecté : il lit plusieurs pages en parallèle.
+    const textePages: string[] = [];
     const avance = (await posteDistantActif()) ? 4 : 1;
     const preparees = new Map<number, Promise<{ png: string; mots: Mot[] }>>();
     const preparer = (n: number) => {
@@ -93,6 +102,7 @@ export async function analyser(id: string, revisionLue: number): Promise<void> {
       const { png, mots } = await preparees.get(numero)!;
       preparees.delete(numero);
       const { width = 0, height = 0 } = await sharp(png).metadata();
+      if (numero <= 3) textePages.push(texteDesMots(mots));
       const zones = [...detecter(mots, width, height, exclusions), ...(await detecterSignatures(png))];
       // Aperçu ramené à la résolution publique (les zones sont en coordonnées relatives).
       const largeurApercu = Math.round((width * DPI) / DPI_OCR);
@@ -108,10 +118,24 @@ export async function analyser(id: string, revisionLue: number): Promise<void> {
       }
       await rm(png, { force: true });
     }
+    // Suggestion de catégorie d'après le texte lu (seuls la catégorie et son score sont gardés, jamais le texte).
+    let suggestion: ReturnType<typeof suggererCategorie> = null;
+    try {
+      suggestion = suggererCategorie(textePages.join("\n"));
+    } catch (e) {
+      console.warn("[categorie]", e instanceof Error ? e.message : e);
+    }
     // Un document marqué « non publiable » pendant l'analyse garde ce statut.
     await db.document.updateMany({
       where: { id, revision: revisionLue, travail: "ANALYSER", statut: { not: "NON_PUBLIABLE" } },
-      data: { nbPages: pages.length, statut: "A_VERIFIER", travail: null, erreur: null },
+      data: {
+        nbPages: pages.length,
+        statut: "A_VERIFIER",
+        travail: null,
+        erreur: null,
+        categorieSuggeree: suggestion?.categorie ?? null,
+        categorieScore: suggestion?.score ?? null,
+      },
     });
     await db.document.updateMany({ where: { id, travail: "ANALYSER", statut: "NON_PUBLIABLE" }, data: { nbPages: pages.length, travail: null } });
   });

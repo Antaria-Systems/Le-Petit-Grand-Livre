@@ -179,6 +179,9 @@ model Document {
   commune      Commune           @relation(fields: [communeCode], references: [code], onDelete: Cascade)
   titre        String
   categorie    CategorieDocument
+  // Suggestion automatique d'après le texte du document (aide à la saisie, jamais appliquée seule)
+  categorieSuggeree CategorieDocument?
+  categorieScore    Float?
   annee        Int?
   dateDocument DateTime?         @db.Date
   statut       StatutDocument    @default(RECU)

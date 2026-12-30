@@ -81,6 +81,7 @@ export default async function AdminDocument({ params }: { params: Promise<{ id: 
             id: doc.id,
             titre: doc.titre,
             categorie: doc.categorie,
+            suggestion: doc.categorieSuggeree && doc.categorieSuggeree !== doc.categorie && doc.categorieScore ? { categorie: doc.categorieSuggeree, score: doc.categorieScore } : null,
             annee: doc.annee,
             notes: doc.notes,
             statut: doc.statut,

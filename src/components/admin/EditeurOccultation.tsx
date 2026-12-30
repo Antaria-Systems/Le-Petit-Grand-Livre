@@ -24,6 +24,7 @@ type Doc = {
   id: string;
   titre: string;
   categorie: CategorieDocument;
+  suggestion?: { categorie: CategorieDocument; score: number } | null;
   annee: number | null;
   notes: string | null;
   statut: StatutDocument;
@@ -941,6 +942,14 @@ export function EditeurOccultation({
                 </option>
               ))}
             </select>
+            {initial.suggestion && initial.suggestion.categorie !== meta.categorie ? (
+              <small style={{ display: "block", marginTop: "0.25rem" }}>
+                Suggestion d&apos;après le texte&nbsp;: <strong>{CATEGORIE_DOCUMENT[initial.suggestion.categorie]}</strong> ({Math.round(initial.suggestion.score * 100)}&nbsp;%){" "}
+                <button type="button" className="bouton" onClick={() => setMeta({ ...meta, categorie: initial.suggestion!.categorie })}>
+                  Appliquer
+                </button>
+              </small>
+            ) : null}
           </label>
           <label className="champ">
             <span>Année</span>
