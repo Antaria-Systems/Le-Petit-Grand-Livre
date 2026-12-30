@@ -17,8 +17,8 @@ case "${1:-}" in
     [ -f "$EVAL" ] || { echo "evaluer.py introuvable à côté du script ($EVAL) : copiez-le depuis scripts/entrainement/ (et supprimez le dossier du même nom que Docker a pu créer : sudo rm -rf '$EVAL')"; exit 1; }
     # rappel / précision du meilleur modèle à plusieurs seuils (pages de validation)
     exec docker run --rm $UTIL --gpus all --network none --ipc=host --cap-drop ALL \
-      -v "$TRAV/jeu:/jeu:ro" -v "$TRAV/runs:/runs:ro" -v "$EVAL:/evaluer.py:ro" \
-      $IMAGE python /evaluer.py /runs/signatures/weights/best.pt ;;
+      -v "$TRAV/jeu:/jeu:ro" -v "$TRAV/runs:/runs:ro" -v "$EVAL:/scripts/evaluer.py:ro" \
+      $IMAGE python /scripts/evaluer.py /runs/signatures/weights/best.pt ;;
   exporter) # modèle ONNX (sans carte graphique), à déposer sur le serveur
     docker run --rm $UTIL --gpus all --network none --cap-drop ALL -v "$TRAV/runs:/runs" -w /runs \
       $IMAGE yolo export model=/runs/signatures/weights/best.pt format=onnx imgsz=1280 simplify=True opset=17
