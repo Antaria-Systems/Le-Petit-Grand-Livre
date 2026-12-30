@@ -123,7 +123,9 @@ export default function MentionsLegales() {
               <dd>
                 Le public, pour les documents occultés. Sous-traitants&nbsp;: Hetzner Online GmbH (hébergement, Allemagne)&nbsp;; Google
                 (messagerie de l&apos;association, avec des transferts éventuels vers les États-Unis encadrés par le cadre de protection des
-                données UE–États-Unis).
+                données UE–États-Unis). La lecture automatique des pages (reconnaissance de texte) peut être effectuée sur un poste informatique
+                de l&apos;association, à disque chiffré, par une connexion chiffrée et authentifiée&nbsp;: les pages lui sont transmises une à
+                une, sans y être conservées, et la vérification avant publication reste humaine.
               </dd>
               <dt>Durées de conservation</dt>
               <dd>
