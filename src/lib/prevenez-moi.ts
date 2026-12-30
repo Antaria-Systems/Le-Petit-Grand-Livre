@@ -80,11 +80,63 @@ export async function infosJeton(jeton: string) {
 
 /* ───────────── Envois (worker « envois ») ───────────── */
 
+
+/* ───────────── Gabarit HTML (couleurs du site : bleu registre, marge rouge) ───────────── */
+
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+type Gabarit = {
+  titre: string;
+  paragraphes: string[];
+  bouton?: { libelle: string; url: string };
+  encadre?: string;
+  pied: string[];
+};
+
+/** Courriel HTML : tableaux et styles en ligne (seule mise en page fiable dans les messageries). */
+function gabaritHtml(g: Gabarit): string {
+  const police = "font-family:Arial,Helvetica,sans-serif";
+  const p = (t: string) => `<p style="${police};font-size:16px;line-height:1.6;color:#3b4250;margin:0 0 16px">${t}</p>`;
+  return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(g.titre)}</title></head>
+<body style="margin:0;padding:0;background:#f4f6fb">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb"><tr><td align="center" style="padding:24px 12px">
+ <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #dfe3ea;border-radius:8px;overflow:hidden">
+  <tr><td style="background:#1b3d8f;padding:18px 28px">
+   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+    <td style="padding-right:12px;vertical-align:middle"><img src="${site.url}/apple-icon" width="40" height="40" alt="" style="display:block;border-radius:8px;border:0"></td>
+    <td style="vertical-align:middle"><div style="${police};font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#c2cfeb;font-weight:bold">Le Petit Grand Livre</div>
+     <div style="${police};font-size:14px;color:#ffffff">Les finances des communes, en clair</div></td>
+   </tr></table>
+  </td></tr>
+  <tr><td style="background:#c62f3a;height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
+  <tr><td style="padding:32px 28px 8px">
+   <h1 style="${police};font-size:24px;line-height:1.25;color:#161a22;margin:0 0 20px">${esc(g.titre)}</h1>
+   ${g.paragraphes.map(p).join("\n   ")}
+   ${
+     g.bouton
+       ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 12px"><tr><td style="background:#1b3d8f;border-radius:6px"><a href="${esc(g.bouton.url)}" style="${police};display:inline-block;padding:13px 24px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">${esc(g.bouton.libelle)}</a></td></tr></table>
+   <p style="${police};font-size:13px;line-height:1.5;color:#5b6475;margin:0 0 20px">Le bouton ne s'affiche pas&nbsp;? Copiez ce lien dans votre navigateur&nbsp;:<br><a href="${esc(g.bouton.url)}" style="color:#1b3d8f;word-break:break-all">${esc(g.bouton.url)}</a></p>`
+       : ""
+   }
+   ${g.encadre ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 20px"><tr><td style="background:#f4f6fb;border-left:4px solid #1b3d8f;padding:14px 16px;${police};font-size:14px;line-height:1.55;color:#3b4250">${g.encadre}</td></tr></table>` : ""}
+  </td></tr>
+  <tr><td style="padding:16px 28px 26px;border-top:1px solid #dfe3ea">
+   ${g.pied.map((t) => `<p style="${police};font-size:12px;line-height:1.55;color:#5b6475;margin:0 0 6px">${t}</p>`).join("\n   ")}
+  </td></tr>
+ </table>
+</td></tr></table>
+</body></html>`;
+}
+
 const lien = (chemin: string, jeton: string) => `${site.url}${chemin}?jeton=${encodeURIComponent(jeton)}`;
 const reponse = () => site.asso.email || undefined;
 
 async function courrielConfirmation(a: { email: string; jeton: string; departement: { nom: string } }) {
   const dep = deDepartement(a.departement.nom);
+  const confirmerUrl = lien("/prevenez-moi/confirmer", a.jeton);
+  const annulerUrl = lien("/prevenez-moi/desinscription", a.jeton);
+  const asso = esc(site.asso.nom);
   await transporteur().sendMail({
     from: expediteur(),
     to: a.email,
@@ -96,21 +148,36 @@ async function courrielConfirmation(a: { email: string; jeton: string; departeme
       `Vous avez demandé à être prévenu(e) quand les communes ${dep} seront disponibles sur Le Petit Grand Livre (${site.url}).`,
       "",
       "Pour confirmer, ouvrez ce lien puis cliquez sur le bouton :",
-      lien("/prevenez-moi/confirmer", a.jeton),
+      confirmerUrl,
       "",
       "Ce sera notre seul message : une fois le département couvert, nous vous écrirons une fois, puis votre adresse sera supprimée. Ce n'est pas une lettre d'information et nous ne ferons aucun autre usage de votre adresse.",
       "",
       "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message : sans confirmation, votre adresse est supprimée sous 7 jours.",
       "",
-      `Pour annuler à tout moment : ${lien("/prevenez-moi/desinscription", a.jeton)}`,
+      `Pour annuler à tout moment : ${annulerUrl}`,
       "",
       `L'association ${site.asso.nom}`,
     ].join("\n"),
+    html: gabaritHtml({
+      titre: "Confirmez votre alerte",
+      paragraphes: [
+        "Bonjour,",
+        `Vous avez demandé à être prévenu(e) quand les communes ${esc(dep)} seront disponibles sur <strong>Le Petit Grand Livre</strong>. Pour que ce soit bien vous, confirmez en un clic&nbsp;:`,
+      ],
+      bouton: { libelle: "Oui, me prévenir", url: confirmerUrl },
+      encadre: "<strong>Un seul message.</strong> Quand le département sera couvert, nous vous écrirons une fois, puis votre adresse sera supprimée. Ce n'est pas une lettre d'information, et nous n'en ferons aucun autre usage.",
+      pied: [
+        "Vous n'êtes pas à l'origine de cette demande&nbsp;? Ignorez ce message&nbsp;: sans confirmation, votre adresse est supprimée sous 7&nbsp;jours.",
+        `<a href="${esc(annulerUrl)}" style="color:#1b3d8f">Annuler mon alerte</a> · <a href="${esc(site.url)}/mentions-legales#alerte-departement" style="color:#1b3d8f">Données personnelles</a>`,
+        `Association ${asso} · plateforme gratuite, sans publicité ni traceur.`,
+      ],
+    }),
   });
 }
 
 async function courrielAnnonce(a: { email: string; jeton: string; departement: { nom: string; code: string } }) {
   const dep = deDepartement(a.departement.nom);
+  const url = `${site.url}/departements/${a.departement.code}`;
   await transporteur().sendMail({
     from: expediteur(),
     to: a.email,
@@ -121,7 +188,7 @@ async function courrielAnnonce(a: { email: string; jeton: string; departement: {
       "",
       `Vous aviez demandé à être prévenu(e) : les communes ${dep} sont maintenant disponibles sur Le Petit Grand Livre.`,
       "",
-      `${site.url}/departements/${a.departement.code}`,
+      url,
       "",
       "Vous y trouverez, commune par commune, les comptes publics (budget, dette, impôts locaux). Les documents que nous demandons aux mairies s'ajouteront au fil de leurs réponses, après vérification et masquage des données personnelles.",
       "",
@@ -129,6 +196,17 @@ async function courrielAnnonce(a: { email: string; jeton: string; departement: {
       "",
       `L'association ${site.asso.nom}`,
     ].join("\n"),
+    html: gabaritHtml({
+      titre: `Les communes ${dep} sont en ligne`,
+      paragraphes: [
+        "Bonjour,",
+        `Vous aviez demandé à être prévenu(e)&nbsp;: les communes ${esc(dep)} sont maintenant disponibles sur <strong>Le Petit Grand Livre</strong>.`,
+        "Vous y trouverez, commune par commune, les comptes publics&nbsp;: budget, dette, impôts locaux. Les documents que nous demandons aux mairies s'ajouteront au fil de leurs réponses, après vérification et masquage des données personnelles.",
+      ],
+      bouton: { libelle: `Voir les communes ${dep}`, url },
+      encadre: "C'est le <strong>seul message</strong> que nous vous envoyons&nbsp;: votre adresse est supprimée dès cet envoi, nous ne la conservons pas.",
+      pied: [`Association ${esc(site.asso.nom)} · plateforme gratuite, sans publicité ni traceur.`, `<a href="${esc(site.url)}/mentions-legales#alerte-departement" style="color:#1b3d8f">Données personnelles</a>`],
+    }),
   });
 }
 
