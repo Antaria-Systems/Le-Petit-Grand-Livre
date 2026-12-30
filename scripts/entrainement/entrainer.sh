@@ -19,9 +19,10 @@ case "${1:-}" in
     exec docker run --rm $UTIL --gpus all --network none --ipc=host --cap-drop ALL \
       -v "$TRAV/jeu:/jeu:ro" -v "$TRAV/runs:/runs:ro" -v "$EVAL:/scripts/evaluer.py:ro" \
       $IMAGE python /scripts/evaluer.py /runs/signatures/weights/best.pt ;;
-  exporter) # modèle ONNX (sans carte graphique), à déposer sur le serveur
-    docker run --rm $UTIL --gpus all --network none --cap-drop ALL -v "$TRAV/runs:/runs" -w /runs \
-      $IMAGE yolo export model=/runs/signatures/weights/best.pt format=onnx imgsz=1280 simplify=True opset=17
+  exporter) # modèle ONNX (sans carte graphique) pour le poste de traitement. Réseau autorisé seulement pour installer « onnx » :
+    # ce conteneur ne voit que le modèle (aucune page, aucune donnée).
+    docker run --rm $UTIL --cap-drop ALL --security-opt no-new-privileges -v "$TRAV/runs:/runs" -w /runs \
+      $IMAGE sh -c 'pip install -q --target /tmp/lib onnx && PYTHONPATH=/tmp/lib yolo export model=/runs/signatures/weights/best.pt format=onnx imgsz=1280 simplify=False opset=17'
     ls -la "$TRAV/runs/signatures/weights/best.onnx"; exit 0 ;;
 esac
 ARCHIVE=${1:?indiquez le fichier .7z du jeu}; EPOQUES=${2:-120}
