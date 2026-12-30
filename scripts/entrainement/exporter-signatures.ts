@@ -78,7 +78,7 @@ async function main() {
     }
   }
   await writeFile(path.join(SORTIE, "manifeste.csv"), manifeste.join("\n") + "\n");
-  await writeFile(path.join(SORTIE, "signatures.yaml"), "path: .\ntrain: images/train\nval: images/val\nnames:\n  0: signature\n  1: nom_en_ligne\n");
+  await writeFile(path.join(SORTIE, "signatures.yaml"), "path: /jeu\ntrain: images/train\nval: images/val\nnames:\n  0: signature\n  1: nom_en_ligne\n");
   log(`documents : ${docs.length} ; apprentissage : ${comptes.train.pages} pages / ${comptes.train.sig} signatures ; validation : ${comptes.val.pages} pages / ${comptes.val.sig} signatures`);
   await db.$disconnect();
 }

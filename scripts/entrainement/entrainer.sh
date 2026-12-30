@@ -26,6 +26,8 @@ echo "Jeu : $(ls "$TRAV/jeu/images/train" | wc -l) pages d'apprentissage, $(ls "
 # Les deux conteneurs tournent avec VOTRE utilisateur (pas root) : fichiers lisibles des deux côtés, aucune capacité nécessaire.
 UTIL="--user $(id -u):$(id -g) -e HOME=/tmp -e YOLO_CONFIG_DIR=/tmp/yolo"
 rm -f "$TRAV/poids/yolo11s.pt"
+# Chemin du jeu tel qu'il est vu dans le conteneur (le chemin relatif du fichier d'origine n'est pas résolu au bon endroit)
+printf 'path: /jeu\ntrain: images/train\nval: images/val\nnames:\n  0: signature\n  1: nom_en_ligne\n' > "$TRAV/jeu/signatures.yaml"
 # 1) poids de départ (réseau autorisé, aucune donnée montée)
 docker run --rm $UTIL -v "$TRAV/poids:/poids" -w /poids $IMAGE sh -c 'yolo settings sync=False >/dev/null 2>&1; python -c "from ultralytics import YOLO; YOLO(\"yolo11s.pt\")"'
 # 2) entraînement : GPU, sans réseau
