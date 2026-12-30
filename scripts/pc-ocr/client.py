@@ -15,6 +15,7 @@ session = None
 if os.path.exists(MODELE):
     import numpy as np
     import onnxruntime as ort
+    ort.disable_telemetry_events()   # aucune télémétrie, quel que soit le réseau du conteneur
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = 250_000_000
     opts = ort.SessionOptions(); opts.intra_op_num_threads = int(os.environ.get("FILS_MODELE", "2"))
