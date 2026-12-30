@@ -16,8 +16,12 @@ if [ ! -d "$TRAV/jeu/images" ]; then
   printf "Mot de passe de l'archive : "; stty -echo; read -r MDP; stty echo; echo
   rm -rf "$TRAV/jeu.tmp"; mkdir -p "$TRAV/jeu.tmp"
   7z x -y -p"$MDP" -o"$TRAV/jeu.tmp" "$ARCHIVE" >/dev/null; unset MDP
-  tar -xf "$TRAV/jeu.tmp/signatures.tar" -C "$TRAV/jeu.tmp" && rm "$TRAV/jeu.tmp/signatures.tar" && mv "$TRAV/jeu.tmp" "$TRAV/jeu"
+  chmod -R u+rwX "$TRAV/jeu.tmp"   # 7-Zip extrait le .tar sans droit de lecture
+  tar -xf "$TRAV/jeu.tmp/signatures.tar" -C "$TRAV/jeu.tmp"
+  rm "$TRAV/jeu.tmp/signatures.tar"
+  mv "$TRAV/jeu.tmp" "$TRAV/jeu"
 fi
+[ -d "$TRAV/jeu/images/train" ] || { echo "Jeu introuvable : extraction échouée"; exit 1; }
 echo "Jeu : $(ls "$TRAV/jeu/images/train" | wc -l) pages d'apprentissage, $(ls "$TRAV/jeu/images/val" | wc -l) de validation"
 # 1) poids de départ (réseau autorisé, aucune donnée montée)
 docker run --rm -v "$TRAV/poids:/poids" -w /poids $IMAGE sh -c 'yolo settings sync=False >/dev/null 2>&1; python -c "from ultralytics import YOLO; YOLO(\"yolo11s.pt\")"'
