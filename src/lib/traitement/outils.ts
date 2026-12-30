@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -49,24 +49,63 @@ export async function rendrePages(pdf: string, dossier: string, dpi = DPI): Prom
 
 export type Mot = { texte: string; x: number; y: number; l: number; h: number; ligne: string; conf: number };
 
-/** OCR d'une image : mots avec leur boîte englobante (sortie TSV de tesseract). */
-export async function ocr(image: string, dpi = DPI): Promise<Mot[]> {
-  const tsv = await executer("tesseract", [image, "stdout", "-l", "fra", "--dpi", String(dpi), "tsv"]);
+/** Découpe la sortie TSV de tesseract en mots (niveau 5) avec leur boîte englobante. */
+export function lireTsv(tsv: string): Mot[] {
   const mots: Mot[] = [];
   for (const ligne of tsv.split("\n").slice(1)) {
     const c = ligne.split("\t");
     if (c.length < 12 || c[0] !== "5") continue; // niveau 5 = mot
     const texte = c[11].trim();
     if (!texte) continue;
-    mots.push({
-      texte,
-      x: Number(c[6]),
-      y: Number(c[7]),
-      l: Number(c[8]),
-      h: Number(c[9]),
-      ligne: `${c[2]}-${c[3]}-${c[4]}`,
-      conf: Number(c[10]),
-    });
+    const [x, y, l, h, conf] = [c[6], c[7], c[8], c[9], c[10]].map(Number);
+    if (![x, y, l, h].every(Number.isFinite)) throw new Error("sortie OCR incohérente");
+    mots.push({ texte, x, y, l, h, ligne: `${c[2]}-${c[3]}-${c[4]}`, conf });
   }
   return mots;
+}
+
+/** OCR local d'une image (tesseract sur ce serveur). */
+export async function ocr(image: string, dpi = DPI): Promise<Mot[]> {
+  return lireTsv(await executer("tesseract", [image, "stdout", "-l", "fra", "--dpi", String(dpi), "tsv"]));
+}
+
+/** Poste distant (passerelle) joignable ? Résultat gardé quelques secondes pour ne pas interroger à chaque page. */
+let posteVu = { le: 0, actif: false };
+export async function posteDistantActif(): Promise<boolean> {
+  const url = process.env.PASSERELLE_URL;
+  if (!url || !process.env.PASSERELLE_JETON) return false;
+  if (Date.now() - posteVu.le < 5_000) return posteVu.actif;
+  let actif = false;
+  try {
+    const r = await fetch(`${url}/interne/etat`, { headers: { authorization: `Bearer ${process.env.PASSERELLE_JETON}` }, signal: AbortSignal.timeout(3_000) });
+    actif = r.ok && ((await r.json()) as { poste?: boolean }).poste === true;
+  } catch {
+    actif = false;
+  }
+  posteVu = { le: Date.now(), actif };
+  return actif;
+}
+
+/**
+ * OCR d'une page : sur le poste de confiance s'il est connecté, sinon (ou en cas d'échec : poste éteint
+ * en cours de route, délai, résultat incohérent) sur ce serveur. Ne bloque donc jamais le traitement.
+ */
+export async function ocrPage(image: string, dpi = DPI): Promise<Mot[]> {
+  if (await posteDistantActif()) {
+    try {
+      const png = await readFile(image);
+      const r = await fetch(`${process.env.PASSERELLE_URL}/interne/ocr?dpi=${dpi}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${process.env.PASSERELLE_JETON}`, "content-type": "image/png" },
+        body: new Uint8Array(png),
+        signal: AbortSignal.timeout(170_000),
+      });
+      if (r.ok) return lireTsv(await r.text());
+      console.warn(`[ocr] poste distant : ${r.status}, repli sur l'OCR local`);
+    } catch (e) {
+      console.warn(`[ocr] poste distant : ${e instanceof Error ? e.message : e}, repli sur l'OCR local`);
+    }
+    posteVu = { le: Date.now(), actif: false }; // pas de nouvel essai avant 5 s
+  }
+  return ocr(image, dpi);
 }

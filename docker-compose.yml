@@ -127,6 +127,9 @@ services:
       <<: *identite
       WORKER_ROLE: documents
       ORIGINALS_KEY: ${ORIGINALS_KEY}
+      # OCR déporté sur un poste de confiance (secours : OCR local si aucun poste n'est connecté)
+      PASSERELLE_URL: http://passerelle:8090
+      PASSERELLE_JETON: ${PASSERELLE_JETON}
       OMP_THREAD_LIMIT: "1"
     volumes:
       - storage:/data/storage
@@ -146,6 +149,35 @@ services:
     networks: [backend]
     mem_limit: 768m
     cpus: 1.0
+
+  # Passerelle de traitement déporté : transmet des images de pages à un poste de confiance (OCR sur le PC
+  # du président) via une connexion TLS à certificat client. Ni base, ni clé des originaux, ni stockage.
+  # Port exposé : seulement quand PASSERELLE_ECOUTE est renseigné dans .env (127.0.0.1 par défaut).
+  passerelle:
+    <<: [*journaux, *durcissement]
+    image: opendata-communes-worker
+    restart: unless-stopped
+    command: ["node", "--import", "tsx", "scripts/passerelle.ts"]
+    user: node
+    environment:
+      PASSERELLE_JETON: ${PASSERELLE_JETON}
+      PASSERELLE_TLS_DIR: /tls
+    volumes:
+      - ${PASSERELLE_TLS:-/root/pki-lpgl/exposition}:/tls:ro
+    ports:
+      - "${PASSERELLE_ECOUTE:-127.0.0.1:8443}:8443"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/interne/etat',{headers:{authorization:'Bearer '+process.env.PASSERELLE_JETON}}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks: [backend, frontend]
+    mem_limit: 256m
+    cpus: 0.5
 
   # Envois programmés des demandes CRPA et imports open data lancés depuis l'admin
   envois:
