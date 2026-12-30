@@ -18,6 +18,7 @@ import { purgerStatistiques } from "../src/lib/mesure";
 import { purgerCourriels, synchroniserCourriels } from "../src/lib/courriels";
 import { db } from "../src/lib/db";
 import { traiterEnvoisProgrammes } from "../src/lib/envoi-demande";
+import { purgerInscriptions, traiterInscriptions } from "../src/lib/prevenez-moi";
 import { importerDepartement } from "../src/lib/imports";
 import { signalerPagesModifiees } from "../src/lib/indexnow";
 import { analyser, generer } from "../src/lib/traitement/pipeline";
@@ -89,6 +90,7 @@ async function boucleEnvois() {
   envoisEnCours = true;
   try {
     await traiterEnvoisProgrammes();
+    await traiterInscriptions().catch((e) => console.error("[alerte]", e instanceof Error ? e.message : e));
     await synchroGmail();
     await battement("envois");
     await pushSupervision();
@@ -139,6 +141,7 @@ async function purgeQuotidienne() {
   dernierePurge = Date.now();
   await purgerOriginaux().catch((e) => console.error("[conservation]", e instanceof Error ? e.message : e));
   await purgerCourriels().catch((e) => console.error("[courriels]", e instanceof Error ? e.message : e));
+  await purgerInscriptions().catch((e) => console.error("[alerte]", e instanceof Error ? e.message : e));
   await purgerStatistiques().catch((e) => console.error("[statistiques]", e instanceof Error ? e.message : e));
 }
 

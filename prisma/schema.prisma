@@ -29,6 +29,7 @@ model Departement {
   // Cadre de la carte du département (« 0 0 largeur hauteur »), dans lequel sont tracées les communes
   carteViewBox String?
   communes     Commune[]
+  inscriptions InscriptionDepartement[]
 
   @@index([regionCode])
 }
@@ -525,4 +526,21 @@ model Courriel {
   @@index([communeCode, date])
   @@index([threadId])
   @@index([demandeId])
+}
+
+// Alerte « prévenez-moi quand mon département sera couvert » : une seule annonce, puis l'adresse est supprimée.
+// Double confirmation (consentement) ; purge automatique des adresses non confirmées (7 jours) et des plus anciennes (24 mois).
+model InscriptionDepartement {
+  id                    String      @id
+  email                 String
+  departementCode       String
+  departement           Departement @relation(fields: [departementCode], references: [code], onDelete: Cascade)
+  // Secret du lien de confirmation et de désinscription
+  jeton                 String      @unique
+  creeLe                DateTime    @default(now())
+  confirmationEnvoyeeLe DateTime?
+  confirmeLe            DateTime?
+
+  @@unique([email, departementCode])
+  @@index([departementCode, confirmeLe])
 }

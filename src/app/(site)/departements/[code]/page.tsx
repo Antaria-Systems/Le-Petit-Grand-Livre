@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PrevenezMoi } from "@/components/PrevenezMoi";
 import { IcoNu } from "@/components/Icones";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,6 +43,7 @@ export default async function PageDepartement({ params }: Props) {
   const dep = await charger((await params).code);
   if (!dep) notFound();
   const population = dep.communes.reduce((s, c) => s + (c.population ?? 0), 0);
+  const nonCouverts = dep.actif ? [] : await db.departement.findMany({ where: { actif: false }, orderBy: { nom: "asc" }, select: { code: true, nom: true } });
 
   return (
     <>
@@ -89,6 +91,7 @@ export default async function PageDepartement({ params }: Props) {
                 </a>
                 .
               </p>
+              <PrevenezMoi departements={nonCouverts} defaut={dep.code} titre={false} />
               <p className="boutons-ligne">
                 <Link prefetch={false} href="/departements/11" className="bouton">
                   <IcoNu nom="batiment" />

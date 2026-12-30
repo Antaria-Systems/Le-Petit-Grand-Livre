@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PrevenezMoi } from "@/components/PrevenezMoi";
 import { Ico } from "@/components/Icones";
 import Link from "next/link";
 import { EnTetePage } from "@/components/EnTetePage";
@@ -55,6 +56,13 @@ export default async function Territoires() {
               </section>
             ))}
           </div>
+        </div>
+      </section>
+      <section className="section">
+        <div className="conteneur">
+          <PrevenezMoi
+            departements={regions.flatMap((r) => r.departements.filter((d) => !d.actif).map((d) => ({ code: d.code, nom: d.nom }))).sort((a, b) => a.nom.localeCompare(b.nom, "fr"))}
+          />
         </div>
       </section>
     </>

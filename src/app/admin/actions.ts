@@ -603,3 +603,22 @@ export async function revoquerAccesMairie(_e: Etat, f: FormData): Promise<Etat> 
     return { erreur: erreurDe(e) };
   }
 }
+
+/** Demande l'envoi de l'annonce « votre département est couvert » aux inscrits confirmés (le worker envoie, puis supprime les adresses). */
+export async function prevenirInscrits(_e: Etat, f: FormData): Promise<Etat> {
+  try {
+    await exigerAdmin();
+    const code = z.string().regex(/^\d[0-9AB]$|^\d{3}$/).parse(f.get("departement"));
+    const dep = await db.departement.findUnique({ where: { code }, select: { nom: true, actif: true } });
+    if (!dep) return { erreur: "Département introuvable." };
+    if (!dep.actif) return { erreur: "Ce département n'est pas encore couvert : importez-le d'abord." };
+    const n = await db.inscriptionDepartement.count({ where: { departementCode: code, confirmeLe: { not: null } } });
+    if (n === 0) return { erreur: "Aucun inscrit confirmé à prévenir." };
+    await db.etat.upsert({ where: { cle: `prevenir:${code}` }, create: { cle: `prevenir:${code}`, valeur: new Date().toISOString() }, update: { valeur: new Date().toISOString() } });
+    refresh();
+    return { ok: `Annonce lancée pour ${n} inscrit${n > 1 ? "s" : ""} : les courriels partent dans la minute, puis leurs adresses sont supprimées.` };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { erreur: erreurDe(e) };
+  }
+}

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PrevenezMoi } from "@/components/PrevenezMoi";
+import { db } from "@/lib/db";
 import { IcoNu } from "@/components/Icones";
 import Link from "next/link";
 import { EnTetePage } from "@/components/EnTetePage";
@@ -12,6 +14,7 @@ export const metadata: Metadata = { title: "Rechercher une commune", robots: { i
 export default async function Recherche({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").slice(0, 100);
   const resultats = q.trim().length >= 2 ? await rechercherCommunes(q, 30) : [];
+  const nonCouverts = await db.departement.findMany({ where: { actif: false }, orderBy: { nom: "asc" }, select: { code: true, nom: true } });
   return (
     <>
       <EnTetePage ariane={[{ libelle: "Recherche" }]} titre={<>Rechercher une commune</>} />
@@ -43,6 +46,11 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
               </p>
             </>
           )}
+        </div>
+      </section>
+      <section className="section">
+        <div className="conteneur">
+          <PrevenezMoi departements={nonCouverts} />
         </div>
       </section>
     </>

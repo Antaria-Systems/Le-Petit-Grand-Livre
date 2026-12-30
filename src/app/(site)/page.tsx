@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PrevenezMoi } from "@/components/PrevenezMoi";
 import Link from "next/link";
 import { Compteur } from "@/components/Compteur";
 import { DonneesStructurees } from "@/components/DonneesStructurees";
@@ -284,6 +285,14 @@ export default async function Accueil() {
               Lire la méthodologie complète <IconeFleche taille={16} />
             </Link>
           </p>
+        </div>
+      </section>
+
+      <section className="section" aria-label="Être prévenu de l'extension à un département">
+        <div className="conteneur">
+          <PrevenezMoi
+            departements={regions.flatMap((r) => r.departements.filter((d) => !d.actif).map((d) => ({ code: d.code, nom: d.nom }))).sort((a, b) => a.nom.localeCompare(b.nom, "fr"))}
+          />
         </div>
       </section>
 

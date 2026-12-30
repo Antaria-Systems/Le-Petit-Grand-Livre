@@ -144,6 +144,28 @@ export default function MentionsLegales() {
               données personnelles vous concernant, écrivez-nous&nbsp;: nous l&apos;occultons ou le retirons au plus vite.
             </p>
 
+            <h3 id="alerte-departement">Alerte «&nbsp;prévenez-moi&nbsp;» (extension à un département)</h3>
+            <dl className="definitions">
+              <dt>Finalité</dt>
+              <dd>
+                Vous prévenir une seule fois, par courriel, quand le département que vous avez choisi est couvert par la plateforme. Ce n&apos;est pas
+                une lettre d&apos;information&nbsp;: l&apos;adresse n&apos;est utilisée pour rien d&apos;autre.
+              </dd>
+              <dt>Base légale</dt>
+              <dd>Votre consentement (article 6.1.a du RGPD), recueilli en deux temps&nbsp;: la saisie de l&apos;adresse, puis la confirmation par un lien reçu par courriel.</dd>
+              <dt>Données concernées</dt>
+              <dd>Votre adresse électronique et le département choisi. Aucune autre donnée, aucun cookie.</dd>
+              <dt>Durée de conservation</dt>
+              <dd>
+                Adresse non confirmée&nbsp;: supprimée au bout de sept jours. Adresse confirmée&nbsp;: supprimée dès l&apos;envoi du message d&apos;annonce, et
+                au plus tard vingt-quatre mois après l&apos;inscription.
+              </dd>
+              <dt>Destinataires</dt>
+              <dd>Aucun, hors l&apos;hébergeur et le relais de messagerie de l&apos;association, qui acheminent les courriels. Rien n&apos;est vendu ni transmis.</dd>
+              <dt>Retirer son consentement</dt>
+              <dd>À tout moment, par le lien d&apos;annulation présent dans chaque courriel, ou en écrivant à {contact}. Vous disposez aussi des droits d&apos;accès, de rectification et d&apos;effacement.</dd>
+            </dl>
+
             <h2 id="cookies"><Ico nom="cookie" />Cookies</h2>
             <p>
               Aucun cookie ni traceur n&apos;est déposé pour les visiteurs. Nous mesurons simplement la fréquentation du site, sans cookie

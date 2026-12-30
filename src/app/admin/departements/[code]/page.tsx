@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { preparerDemandesLot, programmerDemandesLot } from "@/app/admin/actions";
+import { preparerDemandesLot, prevenirInscrits, programmerDemandesLot } from "@/app/admin/actions";
 import { FormulaireAction } from "@/components/admin/FormulaireAction";
 import { TableCommunes, type LigneCommune } from "@/components/admin/TableCommunes";
 import { versHeureParis } from "@/lib/heure";
@@ -19,6 +19,10 @@ export default async function AdminDepartement({ params }: { params: Promise<{ c
   if (!dep) notFound();
   const stats = await statsCommunes(dep.communes.map((c) => c.code));
   const annee = new Date().getFullYear();
+  const [inscritsConfirmes, inscritsEnAttente] = await Promise.all([
+    db.inscriptionDepartement.count({ where: { departementCode: code, confirmeLe: { not: null } } }),
+    db.inscriptionDepartement.count({ where: { departementCode: code, confirmeLe: null } }),
+  ]);
   const [aPreparer, aProgrammer] = await Promise.all([
     db.commune.count({ where: { departementCode: code, mairieEmail: { not: null }, demandes: { none: { annee } } } }),
     db.demande.count({ where: { annee, statut: "BROUILLON", envoiProgrammeLe: null, envoiEnCoursLe: null, erreurEnvoi: null, commune: { departementCode: code } } }),
@@ -63,6 +67,24 @@ export default async function AdminDepartement({ params }: { params: Promise<{ c
             Page publique
           </Link>
         </div>
+        {(inscritsConfirmes > 0 || inscritsEnAttente > 0) && (
+          <div className="carte" style={{ marginBottom: 16 }}>
+            <FormulaireAction
+              action={prevenirInscrits}
+              confirmation={`Envoyer l'annonce à ${inscritsConfirmes} inscrit(s) confirmé(s) ? Leurs adresses seront supprimées ensuite.`}
+            >
+              <input type="hidden" name="departement" value={dep.code} />
+              <h3 className="titre-carte">Alerte « prévenez-moi »</h3>
+              <p className="petit">
+                {inscritsConfirmes} inscrit{inscritsConfirmes > 1 ? "s" : ""} confirmé{inscritsConfirmes > 1 ? "s" : ""}, {inscritsEnAttente} en attente de confirmation (supprimé
+                {inscritsEnAttente > 1 ? "s" : ""} au bout de 7 jours). Un seul courriel part, quand le département est couvert&nbsp;; chaque adresse est supprimée juste après.
+              </p>
+              <button type="submit" className="bouton bouton-principal" disabled={!dep.actif || inscritsConfirmes === 0}>
+                {dep.actif ? `Prévenir les ${inscritsConfirmes} inscrit${inscritsConfirmes > 1 ? "s" : ""}` : "Disponible une fois le département couvert"}
+              </button>
+            </FormulaireAction>
+          </div>
+        )}
         {dep.communes.length === 0 ? (
           <div className="vide">
             <strong>Aucune commune importée.</strong> Couvrez ce département depuis la page de sa{" "}
