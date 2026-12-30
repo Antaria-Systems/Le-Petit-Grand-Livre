@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import type { ZoneDetectee } from "./detection";
 import { promisify } from "node:util";
 
 const exec = promisify(execFile);
@@ -86,11 +87,25 @@ export async function posteDistantActif(): Promise<boolean> {
   return actif;
 }
 
+export type AnalysePage = { mots: Mot[]; signatures: ZoneDetectee[] | null };
+
+/** Réponse du poste : JSON {tsv, signatures} (détecteur actif) ou TSV seul (ancien poste / détecteur absent). */
+export function lireReponse(texte: string): AnalysePage {
+  if (!texte.startsWith("{")) return { mots: lireTsv(texte), signatures: null };
+  const r = JSON.parse(texte) as { tsv: string; signatures?: { x: number; y: number; l: number; h: number }[] };
+  const borne = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : NaN);
+  const signatures = (r.signatures ?? [])
+    .map((b) => ({ x: borne(b.x), y: borne(b.y), largeur: borne(b.l), hauteur: borne(b.h), motif: "SIGNATURE" as const }))
+    .filter((z) => [z.x, z.y, z.largeur, z.hauteur].every(Number.isFinite) && z.largeur > 0.005 && z.hauteur > 0.005);
+  return { mots: lireTsv(r.tsv), signatures: r.signatures ? signatures : null };
+}
+
 /**
- * OCR d'une page : sur le poste de confiance s'il est connecté, sinon (ou en cas d'échec : poste éteint
- * en cours de route, délai, résultat incohérent) sur ce serveur. Ne bloque donc jamais le traitement.
+ * Lecture d'une page : sur le poste de confiance s'il est connecté (texte + signatures repérées par le modèle),
+ * sinon (ou en cas d'échec : poste éteint en cours de route, délai, réponse incohérente) sur ce serveur (texte seul).
+ * Ne bloque donc jamais le traitement.
  */
-export async function ocrPage(image: string, dpi = DPI): Promise<Mot[]> {
+export async function analysePage(image: string, dpi = DPI): Promise<AnalysePage> {
   if (await posteDistantActif()) {
     try {
       const png = await readFile(image);
@@ -100,12 +115,28 @@ export async function ocrPage(image: string, dpi = DPI): Promise<Mot[]> {
         body: new Uint8Array(png),
         signal: AbortSignal.timeout(170_000),
       });
-      if (r.ok) return lireTsv(await r.text());
+      if (r.ok) return lireReponse(await r.text());
       console.warn(`[ocr] poste distant : ${r.status}, repli sur l'OCR local`);
     } catch (e) {
       console.warn(`[ocr] poste distant : ${e instanceof Error ? e.message : e}, repli sur l'OCR local`);
     }
     posteVu = { le: Date.now(), actif: false }; // pas de nouvel essai avant 5 s
   }
-  return ocr(image, dpi);
+  return { mots: await ocr(image, dpi), signatures: null };
+}
+
+/** Compatibilité : texte seul. */
+export async function ocrPage(image: string, dpi = DPI): Promise<Mot[]> {
+  return (await analysePage(image, dpi)).mots;
+}
+
+/** Zones du modèle + zones de la détection à règles, sans doublon (une zone à règles recouverte à plus de 30 % par une zone du modèle est écartée). */
+export function fusionnerSignatures(modele: ZoneDetectee[], regles: ZoneDetectee[]): ZoneDetectee[] {
+  const iou = (a: ZoneDetectee, b: ZoneDetectee) => {
+    const w = Math.max(0, Math.min(a.x + a.largeur, b.x + b.largeur) - Math.max(a.x, b.x));
+    const h = Math.max(0, Math.min(a.y + a.hauteur, b.y + b.hauteur) - Math.max(a.y, b.y));
+    const i = w * h;
+    return i / (a.largeur * a.hauteur + b.largeur * b.hauteur - i);
+  };
+  return [...modele, ...regles.filter((r) => !modele.some((m) => iou(m, r) > 0.3))];
 }

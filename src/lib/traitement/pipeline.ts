@@ -18,7 +18,8 @@ import { ecrireChiffre, ecrirePublic, lireOriginal, sha256, supprimerStockage } 
 import { detecter, ibanValide, masquer, nirValide, REGEX_IBAN, ribValide } from "./detection";
 import { suggererCategorie } from "./categorie";
 import { detecterSignatures } from "./signatures";
-import { avecDossierTemporaire, DELAI_OUTIL_MS, DPI, DPI_OCR, executer, ocrPage, posteDistantActif, type Mot } from "./outils";
+import { avecDossierTemporaire, DELAI_OUTIL_MS, DPI, DPI_OCR, executer, analysePage, fusionnerSignatures, posteDistantActif, type Mot } from "./outils";
+import type { ZoneDetectee } from "./detection";
 
 /** Au-delà, le document est refusé (un PDF de 40 Ko peut contenir 3 000 pages vides). */
 export const PAGES_MAX = 500;
@@ -86,12 +87,12 @@ export async function analyser(id: string, revisionLue: number): Promise<void> {
     // Rendu et OCR de quelques pages en avance quand un poste distant est connecté : il lit plusieurs pages en parallèle.
     const textePages: string[] = [];
     const avance = (await posteDistantActif()) ? 4 : 1;
-    const preparees = new Map<number, Promise<{ png: string; mots: Mot[] }>>();
+    const preparees = new Map<number, Promise<{ png: string; mots: Mot[]; signatures: ZoneDetectee[] | null }>>();
     const preparer = (n: number) => {
       if (n > pages.length || preparees.has(n)) return;
       const p = (async () => {
         const png = await rendrePage(pdf, dossier, n, pages[n - 1], DPI_OCR);
-        return { png, mots: await ocrPage(png, DPI_OCR) };
+        return { png, ...(await analysePage(png, DPI_OCR)) };
       })();
       p.catch(() => {}); // l'erreur est levée à l'attente de la page ; pas de rejet non géré si on s'arrête avant
       preparees.set(n, p);
@@ -99,11 +100,11 @@ export async function analyser(id: string, revisionLue: number): Promise<void> {
 
     for (let numero = 1; numero <= pages.length; numero++) {
       for (let k = 0; k < avance; k++) preparer(numero + k);
-      const { png, mots } = await preparees.get(numero)!;
+      const { png, mots, signatures: duModele } = await preparees.get(numero)!;
       preparees.delete(numero);
       const { width = 0, height = 0 } = await sharp(png).metadata();
       if (numero <= 3) textePages.push(texteDesMots(mots));
-      const zones = [...detecter(mots, width, height, exclusions), ...(await detecterSignatures(png))];
+      const zones = [...detecter(mots, width, height, exclusions), ...(duModele ? fusionnerSignatures(duModele, await detecterSignatures(png)) : await detecterSignatures(png))];
       // Aperçu ramené à la résolution publique (les zones sont en coordonnées relatives).
       const largeurApercu = Math.round((width * DPI) / DPI_OCR);
       const apercu = await sharp(png).resize({ width: largeurApercu }).jpeg({ quality: 80, mozjpeg: true }).toBuffer({ resolveWithObject: true });

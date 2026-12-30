@@ -4,9 +4,15 @@
 #   ./lancer.sh        construit l'image puis lance le poste au premier plan (Ctrl+C pour arrêter)
 #   ./lancer.sh -d     le lance en arrière-plan, relancé automatiquement avec Docker Desktop
 #   ./lancer.sh arret  l'arrête et supprime le lancement automatique ;  ./lancer.sh etat  affiche son journal
-# Variables : PASSERELLE_HOTE (obligatoire), FILS (4 par défaut), DOSSIER_CERTS (~/lpgl-pc par défaut)
+# Variables : PASSERELLE_HOTE (obligatoire), SEUIL (0,10 : seuil du détecteur de signatures), FILS (4 par défaut), DOSSIER_CERTS (~/lpgl-pc par défaut)
 set -eu
+DOSSIER_MODELE=${DOSSIER_MODELE:-$HOME/lpgl-entrainement/runs/signatures/weights}
+MONTAGE_MODELE=""; [ -f "$DOSSIER_MODELE/best.onnx" ] && MONTAGE_MODELE="-v $DOSSIER_MODELE/best.onnx:/modele/best.onnx:ro"
 case "${1:-}" in
+  essai)  # ./lancer.sh essai <image.jpg> : signatures trouvées dans une page, sans connexion au serveur
+    docker build -q -t lpgl-poste-ocr "$(cd "$(dirname "$0")" && pwd)" >/dev/null
+    exec docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --user "$(id -u):$(id -g)" $MONTAGE_MODELE \
+      -v "$(realpath "$2"):/page.jpg:ro" lpgl-poste-ocr essai /page.jpg ;;
   arret) docker rm -f lpgl-poste-ocr; exit 0 ;;
   etat) docker ps --filter name=lpgl-poste-ocr --format '{{.Status}}'; exec docker logs --tail 20 lpgl-poste-ocr ;;
 esac
@@ -24,4 +30,4 @@ exec docker run $MODE --name lpgl-poste-ocr \
   -v "$DOSSIER_CERTS/ca.crt:/certs/ca.crt:ro" \
   -v "$DOSSIER_CERTS/pc-timeo.crt:/certs/poste.crt:ro" \
   -v "$DOSSIER_CERTS/pc-timeo.key:/certs/poste.key:ro" \
-  ${DOCKER_EXTRA:-} lpgl-poste-ocr
+  $MONTAGE_MODELE ${DOCKER_EXTRA:-} lpgl-poste-ocr
